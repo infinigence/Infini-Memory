@@ -29,7 +29,10 @@ jobs:
           pip install build setuptools-scm
 
       - name: Build package
+        working-directory: infini-memory
         run: python -m build
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: infini-memory/dist/

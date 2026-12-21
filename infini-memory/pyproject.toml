@@ -48,6 +48,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools_scm]
+search_parent_directories = true
 version_scheme = "post-release"
 local_scheme = "no-local-version"
 

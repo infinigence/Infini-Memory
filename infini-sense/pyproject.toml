@@ -1,0 +1,42 @@
+[project]
+name = "infini-sense"
+version = "0.2.0"
+description = "简单、类型安全的多模态记忆模块"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "httpx",
+    "requests",
+    "numpy",
+    "qdrant-client>=1.15.1",
+    "threadpoolctl>=3.6.0",
+    "dashscope>=1.25.2",
+    "pydantic>=2.13.4",
+    "pillow>=12.0",
+    "openai>=2.0.0",
+    "tzdata>=2026.6 ; sys_platform == 'win32'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+eval = [
+    "huggingface-hub>=0.35.0",
+    "openai>=2.0.0",
+    "pillow>=12.0",
+]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "multimodal_memory"
+
+[project.scripts]
+multimodal-memory = "multimodal_memory.evaluation.cli:main"

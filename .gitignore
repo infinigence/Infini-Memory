@@ -218,3 +218,9 @@ eval_logs/
 backup/
 .claude/
 examples/demo_info/
+
+# Local settings and credentials
+.env.*
+/config/
+/infini-sense/config*.toml
+!/infini-sense/config*.example.toml
