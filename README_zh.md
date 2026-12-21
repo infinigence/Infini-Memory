@@ -2,24 +2,27 @@
 
 [English](README.md) · **中文**
 
-本仓库包含两个可独立使用的 Python 项目，帮助智能体在多轮会话后找回相关信息。
+本仓库包含两个可独立使用的 Python 项目，帮助智能体跨会话保留记忆，并在回答问题时回查用户分享的原始对话或图片。
 
-| 项目 | 适用场景 | 工作方式 |
-| --- | --- | --- |
-| [Infini Memory](infini-memory/README_zh.md) | 用户在几次对话中修改了偏好，哪些要求仍然有效？ | 按主题维护 Markdown 文档，合并更新，检索有来源的记忆条目。 |
-| [Infini-Sense](infini-sense/README_zh.md) | 用户问起上周发过的一张照片中的细节，模型需要看哪张图的哪个区域？ | 联合检索文本与图像，将原图和局部放大图交给回答模型。 |
-
-## 本地运行
-
-需要 Python 3.13 或更高版本和 uv。两个项目各自维护依赖、锁文件和虚拟环境。在仓库根目录任选一条命令，即可安装对应项目的依赖并运行测试。
-
-```bash
-(cd infini-memory && uv run --locked pytest -q -o log_cli=false)
-(cd infini-sense && uv run --locked --group eval pytest -q)
-```
-
-接入示例和模型配置见上方各项目文档。推送 `v*` 标签时，[PyPI 工作流](.github/workflows/publish.yml) 仅构建并发布 `infini-memory`。
+| 项目 | 简介 |
+| --- | --- |
+| [Infini Memory](infini-memory/README_zh.md) | 将对话中的事实、偏好和事件按主题整理成 Markdown 文档。收到新信息时，智能体会结合整篇主题文档核对并更新有冲突的条目。回答问题时，智能体可以沿着条目的来源链接回查原始对话，找回笔记中省略的细节。 |
+| [Infini-Sense](infini-sense/README_zh.md) | 联合检索历史对话中的文字和图片，定位用户提到的图像。系统可以从同一次会话中补找遗漏的图片，并将局部放大图与原图一同交给回答模型，让模型在保留画面全貌的同时看清细节。 |
 
 ## 许可
 
 本项目采用 [Apache 2.0](LICENSE) 许可。第三方评分模板的许可见[单独声明](infini-sense/src/multimodal_memory/evaluation/datasets/NOTICE.md)。
+
+## 引用
+
+```bibtex
+@misc{ji2026infinimemorymaintainabletopic,
+      title={Infini Memory: Maintainable Topic Documents for Long-Term LLM Agent Memory},
+      author={Suozhao Ji and Baodong Wu and Zehao Wang and Lei Xia and Qingping Li and Ruisong Wang and Wenbo Ding and Zhenhua Zhu and Boxun Li and Guohao Dai and Yu Wang},
+      year={2026},
+      eprint={2606.10677},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2606.10677},
+}
+```
