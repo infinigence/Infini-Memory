@@ -1,0 +1,17 @@
+# A2: the best configuration so far (2026-11-26). Code defaults still reproduce
+# earlier runs; pass this file with --config to use A2.
+#
+# MemEye open-ended 75.20%, MemEye multiple-choice EM 80.73%,
+# Mem-Gallery 90.15%, MEMLENS 32K 70.34% / 69.84% (two runs).
+reader_prompt_variant = "temporal-v4"
+reader_image_binding = true
+# Derived visual retrieval keys, used for retrieval only; extracted at build time.
+retrieval_keys = "index"
+# Realistic per-image allowance (measured 450-950 tokens) and the budget knee.
+image_token_estimate = 1024
+max_images = 12
+max_image_bytes = 4194304
+max_tokens = 16000
+# Keep two image slots for reranked session images.
+supplement_image_slots = 2
+strategy_version = "keys-budget-A-slots2"
