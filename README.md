@@ -14,8 +14,6 @@
 
 ## Projects
 
-Each project has its own Python package, dependencies, and documentation. You can use either one on its own.
-
 | Project | Overview |
 | --- | --- |
 | **[InfiniMemory](infini-memory/README.md)**<br>Memory manager | Organizes facts, preferences, and events into Markdown documents by topic. It reviews each relevant document in full to resolve conflicting updates and links entries to the original conversations for later reference. |
