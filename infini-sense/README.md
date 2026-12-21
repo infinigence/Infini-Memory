@@ -9,7 +9,7 @@
 
 <p align="center"><strong>English</strong> · <a href="README_zh.md">中文</a> · <a href="../README.md">Repository</a></p>
 
-<p align="center"><a href="#visual-memory">Visual memory</a> &nbsp;·&nbsp; <a href="#try-it-locally">Try it locally</a> &nbsp;·&nbsp; <a href="#python-api">Python API</a> &nbsp;·&nbsp; <a href="#model-services">Model services</a></p>
+<p align="center"><a href="#visual-memory">Visual memory</a> &nbsp;·&nbsp; <a href="#architecture">Architecture</a> &nbsp;·&nbsp; <a href="#try-it-locally">Try it locally</a> &nbsp;·&nbsp; <a href="#python-api">Python API</a> &nbsp;·&nbsp; <a href="#model-services">Model services</a></p>
 
 ## Visual memory
 
@@ -31,9 +31,25 @@ InfiniSense keeps each turn’s session, sequence, and image references in an `O
 
 The full frame shows where the signal sits above the crossing. A crop from the same photo makes the illuminated lamp easier to see. Keeping both views lets the model associate the detail with the right intersection.
 
-The paper’s design uses image IDs to select frames and bounding boxes to locate details. The yellow box illustrates that design. In this repository, [detail crops](src/multimodal_memory/detail_crops.py) split a heavily downscaled image near its midpoint and retain the source image ID. The split follows a low-contrast boundary and does not depend on the question.
+*Both illustrations adapt the outdoor navigation example from the InfiniSense paper. The yellow box illustrates question-guided zoom in the paper.*
 
-*Both illustrations adapt the outdoor navigation example from the InfiniSense paper.*
+## Architecture
+
+The route example needs two kinds of information. The car helps **find the conversation**. The signal in the final frame provides **evidence for the answer**. InfiniSense preserves the link between searchable units and their sources throughout the pipeline.
+
+![Write turns and image references to an index. Search visible history with vectors and BM25, fuse the rankings, then assemble original text, images and optional crops for the reader.](images/architecture.svg)
+
+### From a conversation to an answer
+
+1. **Write.** [Chunking](src/multimodal_memory/indexing/chunking.py) splits long turns into text units and creates a visual unit for each image. Each unit points back to its observation. With `retrieval_keys = "index"`, an image description can match “light-blue car” even when the user never typed those words. The description stays in the index.
+2. **Recall.** [MemoryScope](src/multimodal_memory/models.py) selects the visible history. Vector search finds visually or semantically similar items, while BM25 matches words. [Reciprocal rank fusion](src/multimodal_memory/retrieval/fusion.py) combines positions in the two lists and caps the number of hits from any one observation. This leaves room for other turns in the same route.
+3. **Deliver.** [Evidence assembly](src/multimodal_memory/evidence.py) follows the ranked units back to their sources. The image count, byte limit, and token budget determine what fits. The [application pipeline](src/multimodal_memory/runtime/application.py) can supplement the selection from retrieved sessions and attach detail views to their original image IDs.
+
+### How the paper directs attention
+
+The paper gives two helpers a narrow task. One returns **image IDs** from a set of previews. The other returns **bounding boxes** on selected images. The system adds missing frames or crops to the existing evidence and preserves its order. If a helper fails or produces invalid output, the original evidence remains available.
+
+The implementation here uses session reranking to select additional images. For a heavily downscaled frame, it splits the original near the midpoint along a [low-contrast boundary](src/multimodal_memory/crop_boundary.py). The split depends on pixel differences. It does not target the traffic light based on the question.
 
 ## Try it locally
 
@@ -73,6 +89,24 @@ def ask_about_route(service: MemoryService) -> str:
 
 Keep the original files accessible after indexing. A `MediaRef` records a path and a content hash. The reader needs the file itself to examine the image.
 
+### Inspect a query
+
+To replay a question at an earlier point, restrict `allowed_session_ids` and set `max_sequence` to the last visible turn, inclusive. Keep the full history indexed. In the example above, replace the final `return` with the following lines to inspect the April 24 query.
+
+```python
+    visible = MemoryScope(
+        corpus_id=scope.corpus_id, sample_id=scope.sample_id,
+        allowed_session_ids=("april-24",), max_sequence=0,
+    )
+    result = service.query(MemoryQuery(text=question, scope=visible))
+    for hit in result.trace.get("hits", []):
+        print(hit["observation_id"], hit["unit_id"], hit["channels"])
+    print(result.citations)
+    return result.text
+```
+
+Look for `last-view` in the ranked hits. The same observation can appear twice because its text and image have distinct unit IDs. Each hit records which search channels found it. A hit can still fall outside the reader’s budget. Citations identify observations referenced in the answer, so they need not list every image the model saw.
+
 ## Model services
 
 Copy [config.example.toml](config.example.toml) to `config.toml` and pass `--config config.toml` to the CLI. Check the model names and `base_url` before sending text or images. The default reader endpoint is Infini-AI MaaS.
@@ -83,7 +117,9 @@ Copy [config.example.toml](config.example.toml) to `config.toml` and pass `--con
 | `DASHSCOPE_API_KEY` | Image and text embeddings, plus optional reranking |
 | `HF_TOKEN` | Dataset downloads that require authorization |
 
-The [A2 example](config.a2.example.toml) reserves two image slots for session supplementation. With `retrieval_keys = "index"`, generated descriptions guide retrieval while the reader sees the source images.
+### How the image budget works
+
+The [A2 example](config.a2.example.toml) sets `max_images = 12` and `supplement_image_slots = 2`. For a text-only question, the initial pass can select up to ten images. Two slots remain for session supplementation. The byte and token limits may reduce that count further. Use the same retrieval key setting when building and querying the index.
 
 ### Data and licensing
 

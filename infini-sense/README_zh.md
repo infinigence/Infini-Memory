@@ -9,7 +9,7 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>中文</strong> · <a href="../README_zh.md">仓库首页</a></p>
 
-<p align="center"><a href="#图文记忆">图文记忆</a> &nbsp;·&nbsp; <a href="#本地试用">本地试用</a> &nbsp;·&nbsp; <a href="#python-接口">Python 接口</a> &nbsp;·&nbsp; <a href="#模型服务">模型服务</a></p>
+<p align="center"><a href="#图文记忆">图文记忆</a> &nbsp;·&nbsp; <a href="#系统架构">系统架构</a> &nbsp;·&nbsp; <a href="#本地试用">本地试用</a> &nbsp;·&nbsp; <a href="#python-接口">Python 接口</a> &nbsp;·&nbsp; <a href="#模型服务">模型服务</a></p>
 
 ## 图文记忆
 
@@ -31,9 +31,25 @@ InfiniSense 用 `Observation` 记录每轮对话所属的会话、先后顺序�
 
 原图交代了信号灯与斑马线的位置关系。将同一张照片中的信号灯放大，就能看清哪盏灯亮着。模型同时看到这两个视图，可以把局部细节和对应的路口联系起来。
 
-论文中的设计用图片 ID 指定照片，再用边界框标出需要放大的区域。图中的黄框展示了这一思路。当前仓库的[局部裁剪实现](src/multimodal_memory/detail_crops.py)会在大幅缩小的图片中部附近，沿像素差异较小的边界切分原图，并为裁剪图保留来源图片 ID。切分位置与问题内容无关。
+*两张插图均改编自 InfiniSense 论文中的户外导航示例。黄框展示了论文中根据问题定位放大区域的思路。*
 
-*两张插图均改编自 InfiniSense 论文中的户外导航示例。*
+## 系统架构
+
+路线问题中，浅蓝色小车是**定位会话的线索**，最后一张照片里的信号灯才是**回答问题的依据**。InfiniSense 在写入、召回和交付三个阶段保留检索单元与原始对话的关联，让模型能从线索回到原图。
+
+![将对话和图片引用写入索引，在可见历史中融合向量与 BM25 检索排名，再将原始图文和可选的裁剪图交给回答模型。](images/architecture-zh.svg)
+
+### 从对话到回答
+
+1. **写入。** [切分模块](src/multimodal_memory/indexing/chunking.py)将长对话拆成文本片段，为每张图片创建独立的视觉单元，并保留它们所属的原始记录。设置 `retrieval_keys = "index"` 后，即使用户没有在对话里写过“浅蓝色小车”，系统也可以通过图片描述找到它。描述只用于检索。
+2. **召回。** [MemoryScope](src/multimodal_memory/models.py) 限定可见历史。向量检索寻找画面或语义相近的内容，BM25 匹配关键词。[倒数排名融合（RRF）](src/multimodal_memory/retrieval/fusion.py)根据候选项在两份列表中的名次合并排序，再限制同一条记录入选的数量，给路线中的其他对话留出位置。
+3. **交付。** [证据组装模块](src/multimodal_memory/evidence.py)根据排序结果回查原始图文，在图片数量、字节数和 token 预算内选择内容。[应用层](src/multimodal_memory/runtime/application.py)还可以从已召回的会话中补图，并为局部裁剪图标注原图 ID。
+
+### 论文如何引导模型查看细节
+
+论文把定位任务交给两个辅助智能体。一个从候选缩略图中选出**图片 ID**，另一个在选中的图片上标出**局部边界框**。系统按指示追加遗漏的照片或裁剪图，保留已有证据及其顺序。辅助调用失败或返回格式无效时，模型仍可使用原有证据。
+
+当前实现通过会话内重排序选择补充图片。对于大幅缩小的照片，系统在原图中部附近沿[像素差异较小的边界](src/multimodal_memory/crop_boundary.py)切分。切分位置由画面本身决定，不会根据问题专门框选信号灯。
 
 ## 本地试用
 
@@ -73,6 +89,24 @@ def ask_about_route(service: MemoryService) -> str:
 
 索引建立后请保留可访问的原图。`MediaRef` 记录文件路径和内容哈希，回答模型查看图片时仍需读取文件。
 
+### 检查一次查询
+
+要回看某个时间点的记忆，可以用 `allowed_session_ids` 限定会话，用 `max_sequence` 指定最后一条可见记录（含该条），无需重新写入历史。把上例中最后的 `return` 替换为以下代码，即可检查 4 月 24 日这次查询。
+
+```python
+    visible = MemoryScope(
+        corpus_id=scope.corpus_id, sample_id=scope.sample_id,
+        allowed_session_ids=("april-24",), max_sequence=0,
+    )
+    result = service.query(MemoryQuery(text=question, scope=visible))
+    for hit in result.trace.get("hits", []):
+        print(hit["observation_id"], hit["unit_id"], hit["channels"])
+    print(result.citations)
+    return result.text
+```
+
+先在候选列表中查找 `last-view`，再看哪些检索通道命中了这条记录。文本和图片各有独立的单元 ID，因此同一条记录可能出现两次。命中后，图片仍可能因预算限制而未进入模型上下文。`citations` 记录回答引用的来源，不能据此还原模型看过的全部图片。
+
 ## 模型服务
 
 将 [config.example.toml](config.example.toml) 复制为 `config.toml`，运行命令时传入 `--config config.toml`。文本和图片可能发送至模型服务，使用前请核对模型名和 `base_url`。默认回答服务为 Infini-AI MaaS。
@@ -83,7 +117,9 @@ def ask_about_route(service: MemoryService) -> str:
 | `DASHSCOPE_API_KEY` | 图文向量化和可选的重排序 |
 | `HF_TOKEN` | 下载需要授权的数据集 |
 
-[A2 示例配置](config.a2.example.toml)为会话补图预留了两个图片名额。启用 `retrieval_keys = "index"` 后，生成的图片描述只用于检索，回答模型仍查看原图。
+### 图片预算如何分配
+
+[A2 示例配置](config.a2.example.toml)设置了 `max_images = 12` 和 `supplement_image_slots = 2`。问题只含文字时，首轮最多选入十张图，另留两个位置给会话补图。字节数和 token 预算可能进一步减少入选数量。建索引和查询时，请保持检索键配置一致。
 
 ### 数据与许可
 

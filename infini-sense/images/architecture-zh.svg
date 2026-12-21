@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="510" viewBox="0 0 1080 510">
+  <title>InfiniSense · 混合检索与证据组装</title>
+  <rect width="1080" height="510" rx="22" fill="#0d1d36"/>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle">
+    <text x="84" y="85" fill="#63e3cf" font-size="19" font-weight="600">01</text>
+    <text x="84" y="116" fill="#63e3cf" font-size="25" font-weight="600">写入</text>
+    <rect x="172" y="48" width="254" height="92" rx="13" fill="#172e49" stroke="#63e3cf" stroke-opacity=".65"/>
+    <text x="299" y="89" fill="#f2f8ff" font-size="21" font-weight="600">对话记录</text>
+    <text x="299" y="118" fill="#c5d8eb" font-size="18" font-weight="400">文本与图片引用</text>
+    <rect x="473" y="48" width="254" height="92" rx="13" fill="#172e49" stroke="#63e3cf" stroke-opacity=".65"/>
+    <text x="600" y="89" fill="#f2f8ff" font-size="21" font-weight="600">检索单元</text>
+    <text x="600" y="118" fill="#c5d8eb" font-size="18" font-weight="400">文本片段与图片</text>
+    <rect x="774" y="48" width="254" height="92" rx="13" fill="#172e49" stroke="#63e3cf" stroke-opacity=".65"/>
+    <text x="901" y="89" fill="#f2f8ff" font-size="21" font-weight="600">检索索引</text>
+    <text x="901" y="118" fill="#c5d8eb" font-size="18" font-weight="400">向量与可检索文本</text>
+    <path d="M432 94h35m-7 -6 7 6 -7 6" fill="none" stroke="#63e3cf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M733 94h35m-7 -6 7 6 -7 6" fill="none" stroke="#63e3cf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M901 146v57m-6 -7 6 7 6 -7" stroke="#63e3cf" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="84" y="246" fill="#a8baff" font-size="19" font-weight="600">02</text>
+    <text x="84" y="277" fill="#a8baff" font-size="25" font-weight="600">召回</text>
+    <rect x="172" y="209" width="254" height="92" rx="13" fill="#172e49" stroke="#a8baff" stroke-opacity=".65"/>
+    <text x="299" y="250" fill="#f2f8ff" font-size="21" font-weight="600">排名融合</text>
+    <text x="299" y="279" fill="#c5d8eb" font-size="18" font-weight="400">RRF 与单条来源上限</text>
+    <rect x="473" y="209" width="254" height="92" rx="13" fill="#172e49" stroke="#a8baff" stroke-opacity=".65"/>
+    <text x="600" y="250" fill="#f2f8ff" font-size="21" font-weight="600">混合检索</text>
+    <text x="600" y="279" fill="#c5d8eb" font-size="18" font-weight="400">向量检索与 BM25</text>
+    <rect x="774" y="209" width="254" height="92" rx="13" fill="#172e49" stroke="#a8baff" stroke-opacity=".65"/>
+    <text x="901" y="250" fill="#f2f8ff" font-size="21" font-weight="600">限定检索范围</text>
+    <text x="901" y="279" fill="#c5d8eb" font-size="18" font-weight="400">问题与可见历史</text>
+    <path d="M467 255h-35m7 -6 -7 6 7 6" stroke="#a8baff" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M768 255h-35m7 -6 -7 6 7 6" stroke="#a8baff" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M299 307v57m-6 -7 6 7 6 -7" stroke="#a8baff" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="84" y="407" fill="#ffcb77" font-size="19" font-weight="600">03</text>
+    <text x="84" y="438" fill="#ffcb77" font-size="25" font-weight="600">交付</text>
+    <rect x="172" y="370" width="254" height="92" rx="13" fill="#172e49" stroke="#ffcb77" stroke-opacity=".65"/>
+    <text x="299" y="411" fill="#f2f8ff" font-size="21" font-weight="600">选择证据</text>
+    <text x="299" y="440" fill="#c5d8eb" font-size="18" font-weight="400">图片数量与 token 预算</text>
+    <rect x="473" y="370" width="254" height="92" rx="13" fill="#172e49" stroke="#ffcb77" stroke-opacity=".65"/>
+    <text x="600" y="411" fill="#f2f8ff" font-size="21" font-weight="600">按需补充</text>
+    <text x="600" y="440" fill="#c5d8eb" font-size="18" font-weight="400">同会话图片与局部裁剪</text>
+    <rect x="774" y="370" width="254" height="92" rx="13" fill="#172e49" stroke="#ffcb77" stroke-opacity=".65"/>
+    <text x="901" y="411" fill="#f2f8ff" font-size="21" font-weight="600">回答模型</text>
+    <text x="901" y="440" fill="#c5d8eb" font-size="18" font-weight="400">原始文本与图像</text>
+    <path d="M432 416h35m-7 -6 7 6 -7 6" fill="none" stroke="#ffcb77" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M733 416h35m-7 -6 7 6 -7 6" fill="none" stroke="#ffcb77" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
