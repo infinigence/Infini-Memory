@@ -1,145 +1,77 @@
-# InfiniMemory
+<h1 align="center">InfiniMemory</h1>
 
-[![PyPI](https://img.shields.io/pypi/v/infini-memory)](https://pypi.org/project/infini-memory/)
-[![Python](https://img.shields.io/pypi/pyversions/infini-memory)](https://pypi.org/project/infini-memory/)
-[![License](https://img.shields.io/github/license/infinigence/Infini-Memory)](LICENSE)
-[![arXiv](https://img.shields.io/badge/arXiv-2606.10677-b31b1b)](https://arxiv.org/abs/2606.10677)
+<p align="center"><strong>面向智能体的长期记忆管理器，用 Markdown 文档按主题组织记忆。</strong></p>
 
-[English](README.md) | **中文**
+<p align="center">
+  <img alt="Python 3.13+" src="https://img.shields.io/badge/Python-3.13%2B-3776AB">
+  <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-087F73"></a>
+  <a href="https://pypi.org/project/infini-memory/"><img alt="PyPI" src="https://img.shields.io/pypi/v/infini-memory"></a>
+  <a href="https://arxiv.org/abs/2606.10677"><img alt="arXiv" src="https://img.shields.io/badge/arXiv-2606.10677-b31b1b"></a>
+</p>
 
-面向大语言模型智能体的长期记忆管理器，按主题将事实、偏好和事件整理成 Markdown 文档。
+<p align="center"><a href="README.md">English</a> · <strong>中文</strong> · <a href="../README_zh.md">仓库首页</a></p>
 
-[[论文](https://arxiv.org/abs/2606.10677)]
+<p align="center"><a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="#文档管理">文档管理</a> &nbsp;·&nbsp; <a href="#配置">配置</a> &nbsp;·&nbsp; <a href="#存储后端">存储后端</a> &nbsp;·&nbsp; <a href="#架构">架构</a> &nbsp;·&nbsp; <a href="#引用">引用</a></p>
 
-## 简介
+用户原本希望每天收到简报，后来改成了每周一次。InfiniMemory 把相关偏好放在一起维护，让智能体既能按新频率安排简报，也能回查最初的要求。
 
-长期运行的 LLM 代理需要能够跨会话追踪变化事实并提供相关证据的持久化记忆。现有的记忆系统通常将观察结果存储为孤立的记录、摘要或索引片段，这导致了四个反复出现的问题：
-
-- **记忆碎片化**：关于同一用户、任务或事件的证据分散在大量小记录中
-- **记忆冲突**：较新的观察与较旧的观察矛盾，但追加式存储让两个版本都可被检索
-- **压缩损失**：摘要化削弱了时间顺序和来源线索
-- **检索不足**：单步检索返回孤立的片段，而非足以支持多跳推理的证据
-
-InfiniMemory 将持久化记忆视为一个**生命周期维护问题**，围绕三个耦合操作展开——**写入**、**维护**和**读取**。它将记忆表示为主题结构化文档，每个文档将相关证据分组到一个共享主题下，并携带条目级元数据（序列号、时间戳、来源标签），在内容被重写时保留时间和来源线索。
-
-### 核心设计
-
-- **主题文档作为记忆载体**：以纯文本 Markdown 文档按主题组织，不依赖向量或图数据库
-- **缓冲写入与定期整合**：高频写入追加到 `CURRENT` 缓冲区；当积累了一定的信息或者到了一定时间阈值后才触发整合（重写、拆分、更新、合并）
-- **代理式检索**：LLM 通过记忆工具迭代搜索、验证和扩展证据，而非依赖单次检索步骤
-- **可插拔存储后端**：支持本地文件系统（默认）和 S3 兼容对象存储（SeaweedFS、MinIO、AWS S3）
+| 阶段 | 记忆如何变化 |
+| --- | --- |
+| 写入 | 从对话中提取事实，追加到 `CURRENT` 缓冲文档。 |
+| 维护 | 结合已有条目核对新旧信息，更新偏好，按需拆分或合并主题文档。 |
+| 读取 | 使用智能体工具或 BM25 检索缓冲区和主题文档，根据时间与来源理解上下文。 |
 
 ## 快速开始
 
-请在仓库的 `infini-memory/` 目录下运行示例。
-
-### 安装
+安装 Python 包，并在环境中设置 `OPENAI_API_KEY`。默认模型为 `gpt-5-mini`。示例在本地保存文件，并将文本发送给配置的模型。
 
 ```bash
-pip install infini-memory
+python -m pip install infini-memory
 ```
 
-InfiniMemory 需要 LLM 才能运行，默认使用 OpenAI 的 `gpt-5-mini`。设置 API 密钥：
-
-```bash
-export OPENAI_API_KEY="sk-..."
-```
-
-### chat_with_memory 示例
-
-可运行的示例代码位于 [`examples/chat_with_memory.py`](examples/chat_with_memory.py)。
-
-运行样例：
-
-```text
-uv run python examples/chat_with_memory.py
-Chat with AI (type 'exit' to quit)
-
-You: 我的名字是什么？
-AI: 我不知道你的名字，除非你告诉我。你愿意现在告诉我吗？还可以说你想我在本次对话中怎么称呼你，或者是否希望我记住（如果你不想说也没问题，我可以用"你"或其他称呼）。
-
-You: 我的名字是Jay
-AI: 好的，Jay，我会在本次对话中这样称呼你。你希望我把这个名字记住，以便下次也能认出你吗？还是更喜欢其他称呼？你随时可以改。
-
-You: exit
-Goodbye!
-```
-
-```text
-uv run python examples/chat_with_memory.py
-Chat with AI (type 'exit' to quit)
-
-You: 我的名字是什么？
-AI: 你的名字是 Jay。我会在对话中这么称呼你；如果想改或不想我记住，随时告诉我。
-
-You: 我喜欢吃什么食物？
-AI: 我还不知道你喜欢吃什么——目前记忆里只有你的名字 Jay。你可以告诉我你的口味喜好，我就能给出更贴合的建议，或者把这些偏好记住以便下次使用（需要你的同意）。
-
-You: 我喜欢蓝莓和草莓
-AI: 太好了，Jay！你喜欢蓝莓和草莓——很棒的搭配。要不要我把"喜欢蓝莓和草莓"记到你的偏好里，以后给你推荐时优先考虑？
-
-You: exit
-Goodbye!
-```
-
-```text
-uv run python examples/chat_with_memory.py
-Chat with AI (type 'exit' to quit)
-
-You: 我的名字和喜好
-AI: 你在我这里的记录是：
-- 名字：Jay
-- 喜好：喜欢蓝莓和草莓（已记住）
-
-需要我修改或补充这些信息吗？要我以后优先按这些偏好给你推荐食谱或点餐建议吗？
-```
-
-> **说明：** `chat_with_memory.py` 仅为记忆效果展示，每一轮对话都会提取记忆。实际使用时，可以累积多轮对话后再一起提取记忆，以减少 LLM 调用次数。
-
-## 文档管理
-
-`Memory` 类提供完整的文档 CRUD 操作和用户管理功能：
+跨会话读写时保持 `store` 和 `user_id` 一致。同一存储空间中的不同用户各自维护独立的记忆。
 
 ```python
 from infini_memory_classic import Memory
 
 memory = Memory()
-
-# 列出用户的所有文档（仅元数据）
-docs = memory.list(user_id="alice")
-
-# 获取所有文档（含内容）
-all_docs = memory.get_all(user_id="alice")
-
-# 通过 ID 获取特定文档
-doc = memory.get("2025-01-15_14-30-00_abc123", user_id="alice")
-print(doc["content"], doc["summary"])
-
-# 更新文档
-memory.update("2025-01-15_14-30-00_abc123", "新内容", "新摘要", user_id="alice")
-
-# 删除文档
-memory.delete("2025-01-15_14-30-00_abc123", user_id="alice")
-
-# 文档数量与统计
-n = memory.count(user_id="alice")
-stats = memory.stats(user_id="alice")  # {"total_docs", "avg_tokens", ...}
-
-# 操作历史
-events = memory.history(user_id="alice")
-
-# 删除所有文档（保留用户目录）
-memory.delete_all(user_id="alice")
-
-# 列出所有用户
-users = memory.list_users()  # ["alice", "bob", ...]
-
-# 删除用户的所有数据
-memory.delete_user("alice")
-
-# 重置：删除所有用户的所有数据
-memory.reset()
+scope = dict(store="briefings", user_id="alice")
+memory.add("请在每周五给我发简报。", **scope)
+results = memory.search("应该什么时候发简报？", **scope)
+print(results)
 ```
+
+**验证跨会话记忆。** 在 `infini-memory/` 下运行 `uv run python examples/chat_with_memory.py` 启动[对话示例](examples/chat_with_memory.py)。告诉助手一项偏好，输入 `exit`，重新启动后再询问这项偏好。示例每轮都提取记忆，实际应用可以合并多轮对话以减少模型调用。
+
+如需分别调度提取、维护和检索，请参阅 [mem_flow 引擎](src/mem_flow/README_zh.md)。
+
+## 文档管理
+
+沿用上面的 `memory` 和 `scope` 查看已存储的文档。
+
+```python
+docs = memory.list(**scope)
+print(memory.count(**scope), memory.stats(**scope))
+if docs:
+    doc = memory.get(docs[0]["id"], **scope)
+    print(doc["content"])
+```
+
+| 操作 | API |
+| --- | --- |
+| 读取所有文档或查看变更历史 | `get_all(**scope)` · `history(**scope)` |
+| 修订文档 | `update(doc_id, content, summary, **scope)` |
+| 列出存储空间中的用户 | `list_users(store="briefings")` |
+
+<details>
+<summary>删除方法及影响范围</summary>
+
+- `delete(doc_id, **scope)` 删除单篇文档。
+- `delete_all(**scope)` 清空用户文档，保留用户目录。
+- `delete_user(**scope)` 删除该用户在指定存储空间中的数据。
+- **`reset()` 删除所有存储空间中全部用户的数据。**
+
+</details>
 
 ## 配置
 
@@ -149,7 +81,6 @@ memory.reset()
 from infini_memory_classic import Memory
 
 memory = Memory(
-    api_key="sk-...",                      # 或设置 OPENAI_API_KEY 环境变量
     base_url="https://api.openai.com/v1",  # 自定义端点
     model="gpt-5-mini",                   # LLM 模型
     data_root="my_memory_data",            # 文档存储位置
@@ -160,6 +91,8 @@ memory = Memory(
 
 ### TOML 配置文件（用于独立部署）
 
+将[模板](config/config.example.toml)复制为 `config/config.toml`。如需读取环境变量，请删除值为空的 `openai_api_key` 和 `openai_base_url` 配置项。
+
 ```python
 from pathlib import Path
 from infini_memory_classic import InfiniMemory, InfiniMemoryConfig
@@ -167,15 +100,14 @@ from infini_memory_classic import InfiniMemory, InfiniMemoryConfig
 cfg = InfiniMemoryConfig(config_file=Path("config/config.toml"))
 mem = InfiniMemory()
 
-mem.add(messages, user_id="user_001", cfg=cfg)
-result = mem.search("query", user_id="user_001", cfg=cfg)
+mem.add("请在每周五给我发简报。", store="briefings", user_id="alice", cfg=cfg)
+result = mem.search("简报", store="briefings", user_id="alice", cfg=cfg)
 ```
 
 `config.toml` 中的关键字段：
 
 ```toml
 [llm]
-openai_api_key = "sk-..."
 model = "gpt-5-mini"
 
 [memory]
@@ -204,7 +136,7 @@ memory = Memory(data_root="my_data")
 安装 S3 依赖：
 
 ```bash
-pip install infini-memory[s3]
+python -m pip install "infini-memory[s3]"
 ```
 
 编程方式配置：

@@ -1,147 +1,77 @@
-# InfiniMemory
+<h1 align="center">InfiniMemory</h1>
 
-[![PyPI](https://img.shields.io/pypi/v/infini-memory)](https://pypi.org/project/infini-memory/)
-[![Python](https://img.shields.io/pypi/pyversions/infini-memory)](https://pypi.org/project/infini-memory/)
-[![License](https://img.shields.io/github/license/infinigence/Infini-Memory)](LICENSE)
-[![arXiv](https://img.shields.io/badge/arXiv-2606.10677-b31b1b)](https://arxiv.org/abs/2606.10677)
+<p align="center"><strong>A long-term memory manager that organizes agent memories by topic in Markdown.</strong></p>
 
-**English** | [中文](README_zh.md)
+<p align="center">
+  <img alt="Python 3.13+" src="https://img.shields.io/badge/Python-3.13%2B-3776AB">
+  <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-087F73"></a>
+  <a href="https://pypi.org/project/infini-memory/"><img alt="PyPI" src="https://img.shields.io/pypi/v/infini-memory"></a>
+  <a href="https://arxiv.org/abs/2606.10677"><img alt="arXiv" src="https://img.shields.io/badge/arXiv-2606.10677-b31b1b"></a>
+</p>
 
-A long-term memory manager for LLM agents that organizes facts, preferences, and events into Markdown documents by topic.
+<p align="center"><strong>English</strong> · <a href="README_zh.md">中文</a> · <a href="../README.md">Repository</a></p>
 
-[[Paper](https://arxiv.org/abs/2606.10677)]
+<p align="center"><a href="#quick-start">Quick Start</a> &nbsp;·&nbsp; <a href="#document-management">Document Management</a> &nbsp;·&nbsp; <a href="#configuration">Configuration</a> &nbsp;·&nbsp; <a href="#storage-backends">Storage Backends</a> &nbsp;·&nbsp; <a href="#architecture">Architecture</a> &nbsp;·&nbsp; <a href="#citation">Citation</a></p>
 
-## Introduction
+A user who once wanted daily briefings now asks for a weekly summary. InfiniMemory keeps related preferences together so an agent can update the schedule and still find the original request.
 
-Long-term LLM agents need persistent memory that can track changing facts and provide relevant evidence across sessions. Existing memory systems often store observations as isolated records, summaries, or indexed fragments, which leads to four recurring problems:
-
-- **Memory fragmentation**: Evidence about the same user, task, or event is scattered across many small records
-- **Memory conflict**: Newer observations contradict older ones, but append-style storage keeps both versions retrievable
-- **Compression loss**: Summarization weakens temporal order and source cues
-- **Insufficient retrieval**: Single-shot retrieval returns isolated fragments rather than enough evidence for multi-hop reasoning
-
-InfiniMemory addresses these by treating persistent memory as a **lifecycle maintenance problem** with three coupled operations — **write**, **maintain**, and **read**. It represents memory as topic-structured documents, where each document groups related evidence under a shared subject and carries entry-level metadata (sequence numbers, timestamps, source tags) that retains temporal and provenance cues as content is rewritten.
-
-### Key Design Choices
-
-- **Topic documents as memory carrier**: Plain-text Markdown documents organized by topic, no dependency on vector or graph databases
-- **Buffered writing with periodic consolidation**: High-frequency writes are appended to a `CURRENT` buffer; consolidation (rewriting, splitting, updating, merging) is triggered when enough information accumulates or a time threshold is reached
-- **Agentic retrieval**: The LLM iteratively searches, verifies, and expands evidence through memory tools, rather than relying on a single retrieval step
-- **Pluggable storage backend**: Supports local filesystem (default) and S3-compatible object storage (SeaweedFS, MinIO, AWS S3)
-
-For advanced integrations, see the [mem_flow engine](src/mem_flow/README.md).
+| Stage | What happens |
+| --- | --- |
+| Write | Extract facts from conversation turns and append them to the `CURRENT` buffer. |
+| Maintain | Review related entries together, reconcile changes, and split or merge topic documents. |
+| Read | Search the buffer and topic documents using agent tools or BM25, with timestamps and sources for context. |
 
 ## Quick Start
 
-Run repository examples from the `infini-memory/` directory.
-
-### Installation
+Install the Python package and set `OPENAI_API_KEY` in your environment. The default model is `gpt-5-mini`. The example stores files locally and sends text to the configured model.
 
 ```bash
-pip install infini-memory
+python -m pip install infini-memory
 ```
 
-InfiniMemory requires an LLM to function, with `gpt-5-mini` from OpenAI as the default. Set your API key:
-
-```bash
-export OPENAI_API_KEY="sk-..."
-```
-
-### chat_with_memory example
-
-A runnable version is available at [`examples/chat_with_memory.py`](examples/chat_with_memory.py).
-
-Sample runs:
-
-```text
-uv run python examples/chat_with_memory.py
-Chat with AI (type 'exit' to quit)
-
-You: What is my name?
-AI: I don't know your name unless you tell me. Would you like to share it now? You can also just tell me what to call you in this conversation, or whether you'd like me to remember it (no problem if you'd rather not — I can simply call you "you" or anything else).
-
-You: My name is Jay
-AI: Got it, Jay — I'll call you that for the rest of this conversation. Would you like me to remember the name so I can recognize you next time, or do you prefer something else? You can change it any time.
-
-You: exit
-Goodbye!
-```
-
-```text
-uv run python examples/chat_with_memory.py
-Chat with AI (type 'exit' to quit)
-
-You: What is my name?
-AI: Your name is Jay. I'll address you that way; let me know any time if you want to change it or have me forget it.
-
-You: What food do I like?
-AI: I don't know what you like to eat yet — so far my memory only has your name, Jay. Tell me your taste preferences and I can give better suggestions, or remember them for next time (with your permission).
-
-You: I like blueberries and strawberries
-AI: Great, Jay! Blueberries and strawberries — a lovely combo. Want me to save "likes blueberries and strawberries" to your preferences so I can use it in future recommendations?
-
-You: exit
-Goodbye!
-```
-
-```text
-uv run python examples/chat_with_memory.py
-Chat with AI (type 'exit' to quit)
-
-You: My name and preferences
-AI: Here's what I have on record for you:
-- Name: Jay
-- Preferences: likes blueberries and strawberries (saved)
-
-Want me to change or add anything? Should I prioritize these preferences when suggesting recipes or orders going forward?
-```
-
-> **Note:** `chat_with_memory.py` is only a demonstration of the memory effect — it extracts memory on every turn. In production, you can batch turns together and extract memory once every N rounds to reduce LLM calls.
-
-## Document Management
-
-The `Memory` class provides full CRUD operations for documents and user management:
+Use the same `store` and `user_id` across sessions. Here, Alice and other users can share a store while keeping separate memories.
 
 ```python
 from infini_memory_classic import Memory
 
 memory = Memory()
-
-# List all documents for a user (metadata only)
-docs = memory.list(user_id="alice")
-
-# Get all documents with content
-all_docs = memory.get_all(user_id="alice")
-
-# Get a specific document by ID
-doc = memory.get("2025-01-15_14-30-00_abc123", user_id="alice")
-print(doc["content"], doc["summary"])
-
-# Update a document
-memory.update("2025-01-15_14-30-00_abc123", "new content", "new summary", user_id="alice")
-
-# Delete a document
-memory.delete("2025-01-15_14-30-00_abc123", user_id="alice")
-
-# Document count and statistics
-n = memory.count(user_id="alice")
-stats = memory.stats(user_id="alice")  # {"total_docs", "avg_tokens", ...}
-
-# Operation history
-events = memory.history(user_id="alice")
-
-# Delete all documents (keeps user directory)
-memory.delete_all(user_id="alice")
-
-# List all users
-users = memory.list_users()  # ["alice", "bob", ...]
-
-# Delete all data for a user
-memory.delete_user("alice")
-
-# Reset: delete all data for all users
-memory.reset()
+scope = dict(store="briefings", user_id="alice")
+memory.add("Send my weekly briefing on Fridays.", **scope)
+results = memory.search("When should I send the briefing?", **scope)
+print(results)
 ```
+
+**Try it across sessions.** From `infini-memory/`, run [the chat example](examples/chat_with_memory.py) with `uv run python examples/chat_with_memory.py`. Tell it a preference, type `exit`, then restart and ask about it. The example extracts memories after every turn. Applications can batch turns to reduce model calls.
+
+For separate extraction, maintenance, and retrieval schedules, see the [mem_flow engine](src/mem_flow/README.md).
+
+## Document Management
+
+Use the same `memory` and `scope` as above to inspect the stored documents.
+
+```python
+docs = memory.list(**scope)
+print(memory.count(**scope), memory.stats(**scope))
+if docs:
+    doc = memory.get(docs[0]["id"], **scope)
+    print(doc["content"])
+```
+
+| Task | API |
+| --- | --- |
+| Read all documents or inspect changes | `get_all(**scope)` · `history(**scope)` |
+| Revise a document | `update(doc_id, content, summary, **scope)` |
+| List users in a store | `list_users(store="briefings")` |
+
+<details>
+<summary>Deletion methods and their scope</summary>
+
+- `delete(doc_id, **scope)` removes one document.
+- `delete_all(**scope)` clears the user’s documents and keeps the directory.
+- `delete_user(**scope)` removes the user’s data in that store.
+- **`reset()` deletes every store and all users’ data.**
+
+</details>
 
 ## Configuration
 
@@ -151,7 +81,6 @@ memory.reset()
 from infini_memory_classic import Memory
 
 memory = Memory(
-    api_key="sk-...",                      # or set OPENAI_API_KEY env var
     base_url="https://api.openai.com/v1",  # custom endpoint
     model="gpt-5-mini",                   # LLM model
     data_root="my_memory_data",            # where documents are stored
@@ -162,6 +91,8 @@ memory = Memory(
 
 ### TOML config file (for standalone deployment)
 
+Copy [the template](config/config.example.toml) to `config/config.toml`. Remove empty `openai_api_key` and `openai_base_url` entries to use environment defaults.
+
 ```python
 from pathlib import Path
 from infini_memory_classic import InfiniMemory, InfiniMemoryConfig
@@ -169,15 +100,14 @@ from infini_memory_classic import InfiniMemory, InfiniMemoryConfig
 cfg = InfiniMemoryConfig(config_file=Path("config/config.toml"))
 mem = InfiniMemory()
 
-mem.add(messages, user_id="user_001", cfg=cfg)
-result = mem.search("query", user_id="user_001", cfg=cfg)
+mem.add("Weekly briefing on Fridays", store="briefings", user_id="alice", cfg=cfg)
+result = mem.search("briefing", store="briefings", user_id="alice", cfg=cfg)
 ```
 
 Key fields in `config.toml`:
 
 ```toml
 [llm]
-openai_api_key = "sk-..."
 model = "gpt-5-mini"
 
 [memory]
@@ -206,7 +136,7 @@ Works with AWS S3, SeaweedFS, MinIO, and other S3-compatible services.
 Install the S3 dependency:
 
 ```bash
-pip install infini-memory[s3]
+python -m pip install "infini-memory[s3]"
 ```
 
 Configure programmatically:

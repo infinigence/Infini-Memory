@@ -1,12 +1,21 @@
-# InfiniSense
+<h1 align="center">InfiniSense</h1>
 
-[English](README.md) · **中文** · [仓库首页](../README_zh.md)
+<p align="center"><strong>让智能体回看历史对话与原图，在完整场景中辨认细节。</strong></p>
 
-InfiniSense 让智能体能够回看历史对话中的文字和图片。有时，用户会用一张照片里的线索指代另一张照片。假设用户在三次对话中分别分享了三条路线，后来问道：
+<p align="center">
+  <img alt="Python 3.13+" src="https://img.shields.io/badge/Python-3.13%2B-3776AB">
+  <a href="../LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-087F73"></a>
+</p>
+
+<p align="center"><a href="README.md">English</a> · <strong>中文</strong> · <a href="../README_zh.md">仓库首页</a></p>
+
+<p align="center"><a href="#图文记忆">图文记忆</a> &nbsp;·&nbsp; <a href="#本地试用">本地试用</a> &nbsp;·&nbsp; <a href="#python-接口">Python 接口</a> &nbsp;·&nbsp; <a href="#模型服务">模型服务</a></p>
+
+## 图文记忆
+
+有时，用户会用一张照片里的线索指代另一张照片。假设用户在三次对话中分别分享了三条路线，想知道其中一个路口的信号灯颜色。
 
 > 有条路线，出发时路左边有一辆方方正正的浅蓝色小车。这条路线的最后一张照片里，信号灯亮的是什么颜色？
-
-## 模型如何看到关键细节
 
 ### 先找到路线，再选对照片
 
@@ -24,10 +33,6 @@ InfiniSense 用 `Observation` 记录每轮对话所属的会话、先后顺序�
 
 论文中的设计用图片 ID 指定照片，再用边界框标出需要放大的区域。图中的黄框展示了这一思路。当前仓库的[局部裁剪实现](src/multimodal_memory/detail_crops.py)会在大幅缩小的图片中部附近，沿像素差异较小的边界切分原图，并为裁剪图保留来源图片 ID。切分位置与问题内容无关。
 
-### 保留可访问的原图
-
-`MediaRef` 保存文件路径和内容哈希，建立索引后仍需保留原图，供模型回看。[A2 示例配置](config.a2.example.toml)设置了 `retrieval_keys = "index"`，生成的图片描述只参与检索，不会传给回答模型。该配置还为会话补图预留了两个图片名额。
-
 *两张插图均改编自 InfiniSense 论文中的户外导航示例。*
 
 ## 本地试用
@@ -40,10 +45,46 @@ uv run --locked --group eval pytest -q tests/test_memory.py tests/test_detail_cr
 uv run --locked --group eval multimodal-memory --help
 ```
 
-发行包名为 `infini-sense`，Python 导入名保留为 `multimodal_memory`。[记忆服务测试](tests/test_memory.py) 展示了如何使用本地 Qdrant 和模拟模型。先调用 `service.ingest(scope, observations)` 写入该范围内的完整历史，再用同一实例调用 `service.query(MemoryQuery(text=question, scope=scope))` 提问。
+## Python 接口
 
-## 接入模型服务
+安装包名为 `infini-sense`，导入模块为 `multimodal_memory`，命令行为 `multimodal-memory`。下面的示例使用仓库自带的街景图片。可传入已配置的 [MemoryService](src/multimodal_memory/service.py)，也可以参考[本地测试](tests/test_memory.py)使用 Qdrant 和模拟模型。
 
-将 [config.example.toml](config.example.toml) 复制为 `config.toml`，运行命令时传入 `--config config.toml`。发送内容前请核对模型名和 `base_url`。默认回答服务为 Infini-AI MaaS。通过环境变量 `OPENAI_API_KEY` 提供所配置的 OpenAI 兼容服务凭据，通过 `DASHSCOPE_API_KEY` 提供 DashScope 向量模型和可选重排服务的凭据。图像和文本可能发送至这些服务。
+用 `ingest` 写入**指定范围的完整历史**，再用同一服务实例调用 `query`。再次写入同一范围时，新批次会替换上一批数据。
 
-命令行工具支持下载数据集、建立索引和评测。下载时使用 `eval` 依赖组，如需授权可设置环境变量 `HF_TOKEN`。数据默认保存在 Git 主工作树的 `data/multimodal_memory/` 下。仓库包含[评分提示词及许可声明](src/multimodal_memory/evaluation/datasets/NOTICE.md)，数据集需另行下载。
+```python
+from pathlib import Path
+from multimodal_memory.adapters.media import media_ref
+from multimodal_memory.models import MemoryQuery, MemoryScope, Observation
+from multimodal_memory.service import MemoryService
+
+
+def ask_about_route(service: MemoryService) -> str:
+    scope = MemoryScope(corpus_id="routes", sample_id="april")
+    frame = Observation(
+        corpus_id=scope.corpus_id, sample_id=scope.sample_id,
+        session_id="april-24", id="last-view", sequence=0,
+        text="路线的最后一张照片。",
+        media=(media_ref(Path("images/signal-detail.jpg"), "crossing"),),
+    )
+    service.ingest(scope, [frame])
+    question = "信号灯亮的是什么颜色？"
+    return service.query(MemoryQuery(text=question, scope=scope)).text
+```
+
+索引建立后请保留可访问的原图。`MediaRef` 记录文件路径和内容哈希，回答模型查看图片时仍需读取文件。
+
+## 模型服务
+
+将 [config.example.toml](config.example.toml) 复制为 `config.toml`，运行命令时传入 `--config config.toml`。文本和图片可能发送至模型服务，使用前请核对模型名和 `base_url`。默认回答服务为 Infini-AI MaaS。
+
+| 环境变量 | 用途 |
+| --- | --- |
+| `OPENAI_API_KEY` | 访问已配置的 OpenAI 兼容回答服务 |
+| `DASHSCOPE_API_KEY` | 图文向量化和可选的重排序 |
+| `HF_TOKEN` | 下载需要授权的数据集 |
+
+[A2 示例配置](config.a2.example.toml)为会话补图预留了两个图片名额。启用 `retrieval_keys = "index"` 后，生成的图片描述只用于检索，回答模型仍查看原图。
+
+### 数据与许可
+
+使用 `eval` 依赖组可分别下载数据集、建立索引和评测。数据默认保存在 Git 主工作树的 `data/multimodal_memory/` 下。代码采用 [Apache 2.0](../LICENSE) 许可，第三方评分提示词的许可见[单独声明](src/multimodal_memory/evaluation/datasets/NOTICE.md)。
