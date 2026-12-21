@@ -2,7 +2,7 @@
   <img src="docs/images/infini-memory.svg" alt="InfiniMemory" width="100%">
 </h1>
 
-<p align="center"><strong>Long-term memory for agents, from changing preferences to fine details in past images.</strong></p>
+<p align="center"><strong>Memory gives intelligence continuity.</strong></p>
 
 <p align="center">
   <a href="https://arxiv.org/abs/2606.10677"><img alt="InfiniMemory on arXiv" src="https://img.shields.io/badge/arXiv-2606.10677-b31b1b"></a>

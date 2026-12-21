@@ -2,7 +2,7 @@
   <img src="docs/images/infini-memory.svg" alt="InfiniMemory" width="100%">
 </h1>
 
-<p align="center"><strong>让智能体跨会话记住事实与偏好，也能回看原图中的细节。</strong></p>
+<p align="center"><strong>记忆，让智能延续。</strong></p>
 
 <p align="center">
   <a href="https://arxiv.org/abs/2606.10677"><img alt="InfiniMemory on arXiv" src="https://img.shields.io/badge/arXiv-2606.10677-b31b1b"></a>
