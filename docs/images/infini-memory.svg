@@ -177,6 +177,6 @@
     <use xlink:href="#spark" transform="translate(1140 193) scale(0.7)"/>
     <use xlink:href="#spark" transform="translate(420 226) scale(0.55)"/>
     <use xlink:href="#spark" transform="translate(103 55) scale(0.48)"/>
-    <text x="62" y="160" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="84" letter-spacing="-3" fill="url(#type)">InfiniMemory</text>
+    <text x="62" y="160" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="84" letter-spacing="-1" fill="url(#type)">InfiniMemory</text>
   </g>
 </svg>
