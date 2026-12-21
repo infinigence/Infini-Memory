@@ -1,19 +1,38 @@
-# Infini Memory
+<h1 align="center">
+  <img src="docs/images/infini-memory.svg" alt="Infini Memory" width="100%">
+</h1>
 
-**English** · [中文](README_zh.md)
+<p align="center"><strong>Long-term memory for agents, from changing preferences to fine details in past images.</strong></p>
 
-This repository contains two independent Python projects for long-term agent memory. Both help agents trace what they remember back to the conversations or images users shared.
+<p align="center">
+  <a href="https://arxiv.org/abs/2606.10677"><img alt="Infini Memory on arXiv" src="https://img.shields.io/badge/arXiv-2606.10677-b31b1b"></a>
+  <img alt="Python 3.13+" src="https://img.shields.io/badge/Python-3.13%2B-3776AB">
+  <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-087F73"></a>
+</p>
+
+<p align="center"><strong>English</strong> · <a href="README_zh.md">中文</a></p>
+
+## Projects
+
+Each project has its own Python package, dependencies, and documentation. You can use either one on its own.
 
 | Project | Overview |
 | --- | --- |
-| [Infini Memory](infini-memory/README.md) | Organizes facts, preferences, and events from conversations into Markdown documents by topic. When new information arrives, the agent reviews the full topic document to reconcile conflicting entries. It can follow links back to the original conversation to recover details omitted from the notes. |
-| [Infini-Sense](infini-sense/README.md) | Retrieves text and images together to answer questions about past conversations. It can search the same conversation for a missed image and show the answering model an enlarged crop alongside the original, so small details remain legible in context. |
+| **[Infini Memory](infini-memory/README.md)**<br>Text memory | Organizes facts, preferences, and events into Markdown documents by topic. The agent reviews each relevant document in full to resolve conflicting updates. It can revisit the original conversation to recover details omitted from the notes. |
+| **[Infini-Sense](infini-sense/README.md)**<br>Multimodal memory | Searches text and images together to locate a particular photo among similar shots from the same session. The model can inspect an enlarged crop alongside the original to read small details, such as dashboard digits, in context. |
+
+### Developer resources
+
+- **Infini Memory** · [Quick start](infini-memory/README.md#quick-start) · [Chat example](infini-memory/examples/chat_with_memory.py) · [Architecture](infini-memory/README.md#architecture)
+- **Infini-Sense** · [Visual evidence](infini-sense/README.md#how-visual-evidence-reaches-the-model) · [Memory service example](infini-sense/tests/test_memory.py) · [A2 configuration](infini-sense/config.a2.example.toml)
 
 ## License
 
-[Apache 2.0](LICENSE). Third-party scoring templates have [separate notices](infini-sense/src/multimodal_memory/evaluation/datasets/NOTICE.md).
+This repository is licensed under [Apache 2.0](LICENSE). Third-party scoring templates have [separate notices](infini-sense/src/multimodal_memory/evaluation/datasets/NOTICE.md).
 
 ## Citation
+
+If you use Infini Memory in your research, please cite [the paper](https://arxiv.org/abs/2606.10677).
 
 ```bibtex
 @misc{ji2026infinimemorymaintainabletopic,
