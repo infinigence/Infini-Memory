@@ -1,0 +1,16 @@
+# Set credentials through environment variables.
+strategy_version = "ocr-subagent-v1"
+reader_model = "deepseek-v4.1-flash-1017"
+judge_model = "deepseek-v4.1-flash-1017"
+ocr_enabled = true
+ocr_model = "deepseek-ocr-2"
+ocr_timeout = 30
+ocr_attempts = 2
+ocr_failure_policy = "image_only"
+subagent_enabled = true
+subagent_model = "deepseek-v4.1-flash-1017"
+subagent_batch_images = 4
+subagent_max_images = 32
+subagent_max_calls = 16
+subagent_concurrency = 4
+analysis_max_characters = 4096

@@ -1,0 +1,69 @@
+embedding_model = "qwen3-vl-embedding"
+dimension = 2048
+model_namespace = "qwen3-vl-embedding-v1"
+reader_model = "deepseek-v4.1-flash-1017"
+judge_model = "deepseek-v4.1-flash-1017"
+mode = "hybrid"
+strategy_version = "hybrid-v1"
+workers = 16
+embedding_concurrency = 8
+reader_concurrency = 16
+judge_concurrency = 16
+vector_limit = 40
+lexical_limit = 40
+final_limit = 32
+# Optional whole-result rerank after RRF. The production visual supplement
+# independently uses this same model/batch/concurrency configuration.
+rerank_enabled = false
+rerank_model = "qwen3-vl-rerank"
+rerank_candidates = 80
+rerank_batch_size = 20
+rerank_concurrency = 4
+max_characters = 24000
+max_tokens = 16000
+max_images = 8
+# Reader system prompt. temporal-v4 adds scoped time-reading guidance (event
+# dates, computed durations, explicit not-mentioned answers); "original" restores
+# the earlier prompt for comparison runs.
+reader_prompt_variant = "temporal-v4"
+# Label each delivered history image with the observation it came from
+# ("History image ID: D11:IMG_004 (attached to observation [D11:6])"). Set false to
+# restore the earlier label, which named only the image ID.
+reader_image_binding = true
+
+# Optional query-time OCR and isolated image-analysis workers.
+# Use config.ocr-subagent.example.toml to enable both with a separate run identity.
+ocr_enabled = false
+ocr_model = "deepseek-ocr-2"
+ocr_timeout = 30
+ocr_attempts = 2
+ocr_concurrency = 4
+ocr_failure_policy = "image_only"
+ocr_max_completion_tokens = 2048
+ocr_max_characters = 6000
+subagent_enabled = false
+subagent_model = "deepseek-v4.1-flash-1017"
+subagent_concurrency = 4
+subagent_batch_images = 4
+subagent_max_images = 32
+subagent_max_calls = 16
+subagent_context_characters = 6000
+subagent_context_tokens = 16000
+subagent_max_image_bytes = 2097152
+subagent_summary_characters = 1024
+subagent_max_completion_tokens = 1024
+analysis_max_characters = 4096
+# Derived visual retrieval keys (default off). "index" adds one text unit per image
+# that only points back to the original image; "evidence" also delivers the key
+# text beside the image and is kept as the contrast arm. Extraction happens at
+# build time, once per image content, cached under <root>/retrieval_keys.
+retrieval_keys = "off"
+retrieval_key_model = "deepseek-v4.1-flash-1017"
+retrieval_key_concurrency = 8
+retrieval_key_max_edge = 1024
+retrieval_key_reasoning_effort = "none"
+# Token allowance charged per delivered image against max_tokens; 2048 reproduces
+# earlier runs. Measured high-detail cost is 450-950 tokens per image.
+image_token_estimate = 2048
+# Image slots base assembly leaves for session image supplementation (0-2).
+supplement_image_slots = 0
