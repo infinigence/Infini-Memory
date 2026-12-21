@@ -1,4 +1,4 @@
-# Infini Memory
+# InfiniMemory
 
 [![PyPI](https://img.shields.io/pypi/v/infini-memory)](https://pypi.org/project/infini-memory/)
 [![Python](https://img.shields.io/pypi/pyversions/infini-memory)](https://pypi.org/project/infini-memory/)
@@ -7,7 +7,7 @@
 
 [English](README.md) | **中文**
 
-一种可维护的、基于文本的持久化记忆架构，将 LLM 代理记忆组织为主题结构化文档。
+面向大语言模型智能体的长期记忆管理器，按主题将事实、偏好和事件整理成 Markdown 文档。
 
 [[论文](https://arxiv.org/abs/2606.10677)]
 
@@ -20,7 +20,7 @@
 - **压缩损失**：摘要化削弱了时间顺序和来源线索
 - **检索不足**：单步检索返回孤立的片段，而非足以支持多跳推理的证据
 
-Infini Memory 将持久化记忆视为一个**生命周期维护问题**，围绕三个耦合操作展开——**写入**、**维护**和**读取**。它将记忆表示为主题结构化文档，每个文档将相关证据分组到一个共享主题下，并携带条目级元数据（序列号、时间戳、来源标签），在内容被重写时保留时间和来源线索。
+InfiniMemory 将持久化记忆视为一个**生命周期维护问题**，围绕三个耦合操作展开——**写入**、**维护**和**读取**。它将记忆表示为主题结构化文档，每个文档将相关证据分组到一个共享主题下，并携带条目级元数据（序列号、时间戳、来源标签），在内容被重写时保留时间和来源线索。
 
 ### 核心设计
 
@@ -39,7 +39,7 @@ Infini Memory 将持久化记忆视为一个**生命周期维护问题**，围�
 pip install infini-memory
 ```
 
-Infini Memory 需要 LLM 才能运行，默认使用 OpenAI 的 `gpt-5-mini`。设置 API 密钥：
+InfiniMemory 需要 LLM 才能运行，默认使用 OpenAI 的 `gpt-5-mini`。设置 API 密钥：
 
 ```bash
 export OPENAI_API_KEY="sk-..."
@@ -187,7 +187,7 @@ search_strategy = "AGENTIC"
 
 ## 存储后端
 
-Infini Memory 支持两种存储后端：
+InfiniMemory 支持两种存储后端：
 
 ### 本地文件系统（默认）
 
@@ -236,7 +236,7 @@ s3_secret_key = ""
 
 ### 主题文档格式
 
-Infini Memory 将持久化记忆存储为主题文档，每个文档将相关的事实、偏好和事件线索分组到一个共享主题下。文档包含元数据头（`id`、`summary`、`token_count`、`created_time`、`update_log`、`aux`）和分层正文。正文使用主题和子主题标题来组织记忆条目，每个条目以可解析的签名 `<seq=..., time=..., source=...>` 作为前缀，保留时间顺序、来源信息和修订上下文。
+InfiniMemory 将持久化记忆存储为主题文档，每个文档将相关的事实、偏好和事件线索分组到一个共享主题下。文档包含元数据头（`id`、`summary`、`token_count`、`created_time`、`update_log`、`aux`）和分层正文。正文使用主题和子主题标题来组织记忆条目，每个条目以可解析的签名 `<seq=..., time=..., source=...>` 作为前缀，保留时间顺序、来源信息和修订上下文。
 
 <p align="center">
   <img src="images/Memory_Document_Format.svg" width="500" alt="主题文档格式">
@@ -258,7 +258,7 @@ Infini Memory 将持久化记忆存储为主题文档，每个文档将相关的
 
 ### 读取路径
 
-Infini Memory 支持两种检索变体。
+InfiniMemory 支持两种检索变体。
 
 **混合检索（LLM 摘要 + BM25 分区）：** LLM 通过摘要相关性选择候选文档，BM25 从剩余文档中补充词法匹配的分区。
 
@@ -276,7 +276,7 @@ Infini Memory 支持两种检索变体。
 
 ```bibtex
 @misc{ji2026infinimemorymaintainabletopic,
-      title={Infini Memory: Maintainable Topic Documents for Long-Term LLM Agent Memory},
+      title={InfiniMemory: Maintainable Topic Documents for Long-Term LLM Agent Memory},
       author={Suozhao Ji and Baodong Wu and Zehao Wang and Lei Xia and Qingping Li and Ruisong Wang and Wenbo Ding and Zhenhua Zhu and Boxun Li and Guohao Dai and Yu Wang},
       year={2026},
       eprint={2606.10677},

@@ -1,4 +1,4 @@
-# Infini Memory
+# InfiniMemory
 
 [![PyPI](https://img.shields.io/pypi/v/infini-memory)](https://pypi.org/project/infini-memory/)
 [![Python](https://img.shields.io/pypi/pyversions/infini-memory)](https://pypi.org/project/infini-memory/)
@@ -7,7 +7,7 @@
 
 **English** | [中文](README_zh.md)
 
-A maintainable, text-based persistent memory architecture that organizes LLM agent memory as topic-structured documents.
+A long-term memory manager for LLM agents that organizes facts, preferences, and events into Markdown documents by topic.
 
 [[Paper](https://arxiv.org/abs/2606.10677)]
 
@@ -20,7 +20,7 @@ Long-term LLM agents need persistent memory that can track changing facts and pr
 - **Compression loss**: Summarization weakens temporal order and source cues
 - **Insufficient retrieval**: Single-shot retrieval returns isolated fragments rather than enough evidence for multi-hop reasoning
 
-Infini Memory addresses these by treating persistent memory as a **lifecycle maintenance problem** with three coupled operations — **write**, **maintain**, and **read**. It represents memory as topic-structured documents, where each document groups related evidence under a shared subject and carries entry-level metadata (sequence numbers, timestamps, source tags) that retains temporal and provenance cues as content is rewritten.
+InfiniMemory addresses these by treating persistent memory as a **lifecycle maintenance problem** with three coupled operations — **write**, **maintain**, and **read**. It represents memory as topic-structured documents, where each document groups related evidence under a shared subject and carries entry-level metadata (sequence numbers, timestamps, source tags) that retains temporal and provenance cues as content is rewritten.
 
 ### Key Design Choices
 
@@ -41,7 +41,7 @@ Run repository examples from the `infini-memory/` directory.
 pip install infini-memory
 ```
 
-Infini Memory requires an LLM to function, with `gpt-5-mini` from OpenAI as the default. Set your API key:
+InfiniMemory requires an LLM to function, with `gpt-5-mini` from OpenAI as the default. Set your API key:
 
 ```bash
 export OPENAI_API_KEY="sk-..."
@@ -189,7 +189,7 @@ search_strategy = "AGENTIC"
 
 ## Storage Backends
 
-Infini Memory supports two storage backends:
+InfiniMemory supports two storage backends:
 
 ### Local Filesystem (default)
 
@@ -238,7 +238,7 @@ The bucket is auto-created if it does not exist.
 
 ### Topic Document Format
 
-Infini Memory stores persistent memory as topic documents, where each document groups related facts, preferences, and event cues under a shared topic. A document contains a metadata header (`id`, `summary`, `token_count`, `created_time`, `update_log`, `aux`) and a hierarchical body. The body uses topic and subtopic headings to organize memory entries, each prefixed with a parsable signature `<seq=..., time=..., source=...>` that preserves temporal order, provenance, and revision context.
+InfiniMemory stores persistent memory as topic documents, where each document groups related facts, preferences, and event cues under a shared topic. A document contains a metadata header (`id`, `summary`, `token_count`, `created_time`, `update_log`, `aux`) and a hierarchical body. The body uses topic and subtopic headings to organize memory entries, each prefixed with a parsable signature `<seq=..., time=..., source=...>` that preserves temporal order, provenance, and revision context.
 
 <p align="center">
   <img src="images/Memory_Document_Format.svg" width="500" alt="Topic Document Format">
@@ -260,7 +260,7 @@ The writing and consolidation pipeline separates high-frequency writes from low-
 
 ### Read Path
 
-Infini Memory supports two retrieval variants.
+InfiniMemory supports two retrieval variants.
 
 **Hybrid Retrieval (LLM Summary + BM25 Partitions):** The LLM selects candidate documents by summary relevance, and BM25 supplements with lexically matched partitions from the remaining documents.
 
@@ -278,7 +278,7 @@ Infini Memory supports two retrieval variants.
 
 ```bibtex
 @misc{ji2026infinimemorymaintainabletopic,
-      title={Infini Memory: Maintainable Topic Documents for Long-Term LLM Agent Memory},
+      title={InfiniMemory: Maintainable Topic Documents for Long-Term LLM Agent Memory},
       author={Suozhao Ji and Baodong Wu and Zehao Wang and Lei Xia and Qingping Li and Ruisong Wang and Wenbo Ding and Zhenhua Zhu and Boxun Li and Guohao Dai and Yu Wang},
       year={2026},
       eprint={2606.10677},

@@ -1,8 +1,8 @@
-# Infini-Sense
+# InfiniSense
 
 **English** · [中文](README_zh.md) · [Repository](../README.md)
 
-Infini-Sense gives an agent access to images and text from earlier conversations. Imagine a user asking, “What was the mileage in the last dashboard photo I sent before the trip?” Finding the right conversation is only the first step. Several photos might show the same dashboard, and a resized image might make the digits illegible.
+InfiniSense gives an agent access to images and text from earlier conversations. Imagine a user asking, “What was the mileage in the last dashboard photo I sent before the trip?” Finding the right conversation is only the first step. Several photos might show the same dashboard, and a resized image might make the digits illegible.
 
 ## How visual evidence reaches the model
 

@@ -2,7 +2,7 @@
 
 **English** | [中文](README_zh.md)
 
-`mem_flow` is the lower-level lifecycle engine of [Infini Memory](../../README.md). It separates online extraction, scheduled maintenance, and online retrieval while keeping Markdown as the authoritative memory source.
+`mem_flow` is the lower-level lifecycle engine of [InfiniMemory](../../README.md). It separates online extraction, scheduled maintenance, and online retrieval while keeping Markdown as the authoritative memory source.
 
 It supports S3-compatible object storage by default and local filesystem storage when configured. Each instance is permanently bound to one store and one user, so all operations remain inside the same isolated scope.
 
