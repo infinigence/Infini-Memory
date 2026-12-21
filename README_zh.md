@@ -23,7 +23,7 @@
 
 ## 许可
 
-本仓库采用 [Apache 2.0](LICENSE) 许可。第三方评分模板的许可见[单独声明](infini-sense/src/multimodal_memory/evaluation/datasets/NOTICE.md)。
+本仓库采用 [Apache 2.0](LICENSE) 许可。
 
 ## 引用
 

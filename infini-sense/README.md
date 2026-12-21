@@ -37,7 +37,9 @@ The full frame shows where the signal sits above the crossing. A crop from the s
 
 The route example needs two kinds of information. The car helps **find the conversation**. The signal in the final frame provides **evidence for the answer**. InfiniSense preserves the link between searchable units and their sources throughout the pipeline.
 
-![Write turns and image references to an index. Search visible history with vectors and BM25, fuse the rankings, then assemble original text, images and optional crops for the reader.](images/architecture.svg)
+![InfiniSense paper architecture showing indexing, hybrid recall, image selection and targeted zoom.](images/architecture.png)
+
+*[View full size](images/architecture.png) · The paper uses the same route but asks which traffic feature dominates the final view. The example above asks about the signal color.*
 
 ### From a conversation to an answer
 

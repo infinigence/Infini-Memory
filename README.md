@@ -23,7 +23,7 @@ Each project has its own Python package, dependencies, and documentation. You ca
 
 ## License
 
-This repository is licensed under [Apache 2.0](LICENSE). Third-party scoring templates have [separate notices](infini-sense/src/multimodal_memory/evaluation/datasets/NOTICE.md).
+This repository is licensed under [Apache 2.0](LICENSE).
 
 ## Citation
 
