@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,24 @@ def digest(value: Any) -> str:
     ).hexdigest()
 
 
+def replace_with_retry(
+    source: Path, target: Path, *, attempts: int = 20, delay: float = 0.1
+) -> None:
+    """Atomically replace target, retrying brief Windows sharing violations.
+
+    On Windows a rename fails while another process (antivirus, indexer or a reader)
+    holds the target open; POSIX never raises here, so retries are a no-op there.
+    """
+    for attempt in range(attempts):
+        try:
+            source.replace(target)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(delay)
+
+
 def write_json(path: Path, value: Any) -> None:
     """Publish a complete JSON document atomically."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -21,7 +40,7 @@ def write_json(path: Path, value: Any) -> None:
     temporary.write_text(
         json.dumps(value, ensure_ascii=False, indent=2, default=str) + "\n"
     )
-    temporary.replace(path)
+    replace_with_retry(temporary, path)
 
 
 def append_json(path: Path, value: Any) -> None:

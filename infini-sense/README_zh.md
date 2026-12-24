@@ -51,7 +51,7 @@ InfiniSense 用 `Observation` 记录每轮对话所属的会话、先后顺序�
 
 论文把定位任务交给两个辅助智能体。一个从候选缩略图中选出**图片 ID**，另一个在选中的图片上标出**局部边界框**。系统按指示追加遗漏的照片或裁剪图，保留已有证据及其顺序。辅助调用失败或返回格式无效时，模型仍可使用原有证据。
 
-当前实现通过会话内重排序选择补充图片。对于大幅缩小的照片，系统在原图中部附近沿[像素差异较小的边界](src/multimodal_memory/crop_boundary.py)切分。切分位置由画面本身决定，不会根据问题专门框选信号灯。
+当前实现遵循这一设计。开启 `referent_enabled = true` 后，**指称解析（Locator）**（[referents.py](src/multimodal_memory/referents.py)）先由一个纯文本分解器列出问题指名的条目，再由匹配器查看已召回会话中每张图片的低清预览，为每个条目返回一个图片 ID 或 null；尚未交付的匹配图片会连同其原 turn 文本的前 512 个字符一起追加（最多 `referent_slots` 张）。开启 `zoom_enabled = true` 后，**放大（Zoomer）**（[zoom.py](src/multimodal_memory/zoom.py)）查看最终证据中已匹配的图片（最多 `zoom_images` 张）和问题，为每张图返回一个框或 null；系统从原图裁出该框，放大（不超过 `zoom_max_scale`，长边不超过 `image_max_edge`），以高细节紧跟在原图之后交付。两个辅助模块只返回图片 ID 或框，生成的描述不进入回答模型；任何失败都不会改变原有证据。两个开关默认关闭；补充图片仍由会话内重排序选择，旧的[低对比度边界](src/multimodal_memory/crop_boundary.py)切分仍用于历史裁剪。
 
 ## 本地试用
 

@@ -8,6 +8,10 @@ from multimodal_memory.adapters.openai import (
 )
 from multimodal_memory.adapters.visual_refinement import BoundedVisualReranker
 from multimodal_memory.detail_crops import Crop, DetailEvidence, apply_crops
+from multimodal_memory.curation import VisualCurator
+from multimodal_memory.referents import ReferentResolver
+from multimodal_memory.timeline import TimelineNavigator
+from multimodal_memory.zoom import RegionZoomer, ZoomView, apply_zoom
 from multimodal_memory.generation import reader_prompt
 from multimodal_memory.indexing.retrieval_keys import CachedKeyStore, key_store
 from multimodal_memory.models import AnswerResult, Evidence, MemoryQuery
@@ -30,14 +34,21 @@ class SupplementedAnswerGenerator:
         """Preserve the original transport, messages and single generation call."""
         return self._answer_with_views(query, evidence, ())
 
-    def _answer_with_views(self, query: MemoryQuery, evidence: Evidence, crops: Sequence[Crop]) -> AnswerResult:
+    def _answer_with_views(
+        self, query: MemoryQuery, evidence: Evidence, crops: Sequence[Crop],
+        zoom: Sequence[ZoomView] = (), raised: frozenset[str] = frozenset(),
+    ) -> AnswerResult:
         """Apply only the explicit views selected by the current generator."""
-        client, urls = (self.client, self.policy.added_image_urls)
+        client = self.client
         reader_settings = client.settings
+        urls = (
+            frozenset(self.policy.added_image_urls) - raised
+            if reader_settings.supplement_detail == "low" else frozenset()
+        )
         messages = build_reader_messages(query, evidence, reader_settings)
         model = reader_settings.reader_model
-        updated = apply_crops(messages, crops, low_detail_urls=urls)
-        if crops:
+        updated = apply_zoom(apply_crops(messages, crops, low_detail_urls=urls), zoom)
+        if crops or zoom:
             assert updated[0] == {'role': 'system', 'content': reader_prompt(reader_settings.reader_prompt_variant)}
             updated[0]['content'] += _CROP_SOURCE_COUNT_INSTRUCTION
         parsed, usage = client.complete(updated, model)
@@ -54,11 +65,23 @@ class DetailAnswerGenerator(SupplementedAnswerGenerator):
     def answer(self, query: MemoryQuery, evidence: Evidence) -> AnswerResult:
         """Send one Reader request and expose bounded extra transport provenance."""
         crops = self.policy.crops
-        result = self._answer_with_views(query, evidence, crops)
+        result = self._answer_with_views(
+            query, evidence, crops, getattr(self.policy, "zoom_views", ()),
+            getattr(self.policy, "zoom_raised", frozenset()),
+        )
         return result.model_copy(update={"trace": {
             **result.trace,
             "text_supplement": deepcopy(self.policy.text_audit),
             "detail_crops": [crop.metadata() for crop in crops],
+            **({"curator": deepcopy(self.policy.curator_audit)}
+               if getattr(self.policy, "curator", None) else {}),
+            **({"timeline": deepcopy(self.policy.timeline_audit)}
+               if getattr(self.policy, "navigator", None) else {}),
+            **({"referent": deepcopy(self.policy.referent_audit)}
+               if getattr(self.policy, "resolver", None) else {}),
+            **({"zoom": {**deepcopy(self.policy.zoom_audit),
+                         "views": [v.metadata() for v in self.policy.zoom_views]}}
+               if getattr(self.policy, "zoomer", None) else {}),
         }})
 
 
@@ -94,7 +117,15 @@ def create_service(
             "max_characters": settings.max_characters - settings.analysis_max_characters,
             "max_tokens": settings.max_tokens - settings.analysis_max_characters,
         })
-    evidence = DetailEvidence(evidence_settings, repository, BoundedVisualReranker(settings))
+    curator = VisualCurator(client, settings) if settings.curator_enabled else None
+    navigator = TimelineNavigator(client, settings) if settings.timeline_enabled else None
+    reranker = BoundedVisualReranker(settings)
+    resolver = ReferentResolver(client, settings, reranker) if settings.referent_enabled else None
+    zoomer = RegionZoomer(client, settings) if settings.zoom_enabled else None
+    evidence = DetailEvidence(
+        evidence_settings, repository, reranker, curator, navigator,
+        resolver, zoomer,
+    )
     generator: AnswerGenerator = DetailAnswerGenerator(client, evidence)
     if settings.retrieval_keys == "evidence":
         generator = KeyEvidenceGenerator(generator, key_store(settings))
