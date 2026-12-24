@@ -1,4 +1,4 @@
-<h1 align="center">InfiniSense</h1>
+<h1 align="center">Mem-Sense</h1>
 
 <p align="center"><strong>Multimodal memory that brings past conversations and original images back into view.</strong></p>
 
@@ -23,7 +23,7 @@ A question can point to one photo through a clue in another. Imagine a user who 
 
 Each row shows photos from one conversation in chronological order. The light-blue car identifies the **first photo on April 24** (teal). The words “last photo” point to a different frame in that conversation (gold). Ranking images by their similarity to the car alone could leave the model looking at the start of the route.
 
-InfiniSense keeps each turn’s session, sequence, and image references in an `Observation`. Within a `MemoryScope`, hybrid search combines multimodal vector and BM25 rankings. If the initial selection misses a relevant frame, [session supplementation](src/multimodal_memory/supplement.py) can add another image from a retrieved conversation.
+Mem-Sense keeps each turn’s session, sequence, and image references in an `Observation`. Within a `MemoryScope`, hybrid search combines multimodal vector and BM25 rankings. If the initial selection misses a relevant frame, [session supplementation](src/multimodal_memory/supplement.py) can add another image from a retrieved conversation.
 
 ### Inspect the detail in context
 
@@ -31,13 +31,13 @@ InfiniSense keeps each turn’s session, sequence, and image references in an `O
 
 The full frame shows where the signal sits above the crossing. A crop from the same photo makes the illuminated lamp easier to see. Keeping both views lets the model associate the detail with the right intersection.
 
-*Both illustrations adapt the outdoor navigation example from the InfiniSense paper. The yellow box illustrates question-guided zoom in the paper.*
+*Both illustrations adapt the outdoor navigation example from the paper. The yellow box illustrates question-guided zoom in the paper.*
 
 ## Architecture
 
-The route example needs two kinds of information. The car helps **find the conversation**. The signal in the final frame provides **evidence for the answer**. InfiniSense preserves the link between searchable units and their sources throughout the pipeline.
+The route example needs two kinds of information. The car helps **find the conversation**. The signal in the final frame provides **evidence for the answer**. Mem-Sense preserves the link between searchable units and their sources throughout the pipeline.
 
-![InfiniSense paper architecture showing indexing, hybrid recall, image selection and targeted zoom.](images/architecture.png)
+![Mem-Sense architecture showing indexing, hybrid recall, image selection and targeted zoom.](images/architecture.png)
 
 *[View full size](images/architecture.png) · The paper uses the same route but asks which traffic feature dominates the final view. The example above asks about the signal color.*
 
