@@ -55,7 +55,7 @@ The implementation here follows that design. With `referent_enabled = true`, the
 
 ## Try it locally
 
-From `infini-sense/`, use Python 3.13+ and uv. These checks use synthetic inputs and require no model credentials.
+From `mem-sense/`, use Python 3.13+ and uv. These checks use synthetic inputs and require no model credentials.
 
 ```bash
 uv sync --locked --group eval
@@ -65,7 +65,7 @@ uv run --locked --group eval multimodal-memory --help
 
 ## Python API
 
-The `infini-sense` package exposes the `multimodal_memory` module and the `multimodal-memory` command. This example uses the bundled street scene. Pass in a configured [MemoryService](src/multimodal_memory/service.py) or use the local Qdrant setup with stand-in models in [test_memory.py](tests/test_memory.py).
+The `mem-sense` package exposes the `multimodal_memory` module and the `multimodal-memory` command. This example uses the bundled street scene. Pass in a configured [MemoryService](src/multimodal_memory/service.py) or use the local Qdrant setup with stand-in models in [test_memory.py](tests/test_memory.py).
 
 Publish the **complete history for one scope** with `ingest`, then call `query` on the same service. A new ingestion replaces the previous batch for that scope.
 

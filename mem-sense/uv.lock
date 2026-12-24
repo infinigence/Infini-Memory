@@ -761,7 +761,7 @@ wheels = [
 ]
 
 [[package]]
-name = "infini-sense"
+name = "mem-sense"
 version = "0.2.0"
 source = { editable = "." }
 dependencies = [

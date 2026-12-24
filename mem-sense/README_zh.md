@@ -55,7 +55,7 @@ InfiniSense 用 `Observation` 记录每轮对话所属的会话、先后顺序�
 
 ## 本地试用
 
-在 `infini-sense/` 目录下使用 Python 3.13 或更高版本和 uv。以下检查使用合成样例，无需模型密钥。
+在 `mem-sense/` 目录下使用 Python 3.13 或更高版本和 uv。以下检查使用合成样例，无需模型密钥。
 
 ```bash
 uv sync --locked --group eval
@@ -65,7 +65,7 @@ uv run --locked --group eval multimodal-memory --help
 
 ## Python 接口
 
-安装包名为 `infini-sense`，导入模块为 `multimodal_memory`，命令行为 `multimodal-memory`。下面的示例使用仓库自带的街景图片。可传入已配置的 [MemoryService](src/multimodal_memory/service.py)，也可以参考[本地测试](tests/test_memory.py)使用 Qdrant 和模拟模型。
+安装包名为 `mem-sense`，导入模块为 `multimodal_memory`，命令行为 `multimodal-memory`。下面的示例使用仓库自带的街景图片。可传入已配置的 [MemoryService](src/multimodal_memory/service.py)，也可以参考[本地测试](tests/test_memory.py)使用 Qdrant 和模拟模型。
 
 用 `ingest` 写入**指定范围的完整历史**，再用同一服务实例调用 `query`。再次写入同一范围时，新批次会替换上一批数据。
 
