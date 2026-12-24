@@ -41,7 +41,7 @@ results = memory.search("应该什么时候发简报？", **scope)
 print(results)
 ```
 
-**验证跨会话记忆。** 在 `infini-memory/` 下运行 `uv run python examples/chat_with_memory.py` 启动[对话示例](examples/chat_with_memory.py)。告诉助手一项偏好，输入 `exit`，重新启动后再询问这项偏好。示例每轮都提取记忆，实际应用可以合并多轮对话以减少模型调用。
+**验证跨会话记忆。** 在 `infini-memory-manager/` 下运行 `uv run python examples/chat_with_memory.py` 启动[对话示例](examples/chat_with_memory.py)。告诉助手一项偏好，输入 `exit`，重新启动后再询问这项偏好。示例每轮都提取记忆，实际应用可以合并多轮对话以减少模型调用。
 
 如需分别调度提取、维护和检索，请参阅 [mem_flow 引擎](src/mem_flow/README_zh.md)。
 

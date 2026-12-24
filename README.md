@@ -16,7 +16,7 @@
 
 | Project | Overview |
 | --- | --- |
-| **[InfiniMemory](infini-memory/README.md)**<br>Memory manager | Organizes facts, preferences, and events into Markdown documents by topic. It reviews each relevant document in full to resolve conflicting updates and links entries to the original conversations for later reference. |
+| **[InfiniMemory](infini-memory-manager/README.md)**<br>Memory manager | Organizes facts, preferences, and events into Markdown documents by topic. It reviews each relevant document in full to resolve conflicting updates and links entries to the original conversations for later reference. |
 | **[mem-sense](mem-sense/README.md)**<br>Multimodal memory | Searches text and images together to locate a particular photo among similar shots from the same session. The model can inspect an enlarged crop alongside the original to read small details, such as dashboard digits, in context. |
 
 ## License
