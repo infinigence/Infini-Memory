@@ -1,5 +1,5 @@
 [project]
-name = "infini-sense"
+name = "mem-sense"
 version = "0.2.0"
 description = "简单、类型安全的多模态记忆模块"
 readme = "README.md"

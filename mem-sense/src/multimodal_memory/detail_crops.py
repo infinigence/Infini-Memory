@@ -28,7 +28,10 @@ from multimodal_memory.adapters.openai import is_history_image_label
 from multimodal_memory.models import Evidence, MediaRef, MemoryQuery, SearchHit
 from multimodal_memory.ports import MemoryRepository, Reranker
 from multimodal_memory.runtime.config import Settings
+from multimodal_memory.referents import ReferentResolver
+from multimodal_memory.timeline import TimelineNavigator
 from multimodal_memory.text_supplement import TextSupplement
+from multimodal_memory.zoom import RegionZoomer, ZoomView
 
 
 class Crop(BaseModel):
@@ -341,9 +344,41 @@ class DetailEvidence(TextSupplement):
         settings: Settings,
         repository: MemoryRepository,
         reranker: Reranker | None = None,
+        curator: object | None = None,
+        navigator: TimelineNavigator | None = None,
+        resolver: ReferentResolver | None = None,
+        zoomer: RegionZoomer | None = None,
     ) -> None:
-        super().__init__(settings, repository, reranker)
+        super().__init__(settings, repository, reranker, curator)
         self.crop_preparer = CachedCropPreparer()
+        self.navigator = navigator
+        self.resolver = resolver
+        self.zoomer = zoomer
+
+    @property
+    def zoom_audit(self) -> dict[str, Any]:
+        """Read only this worker's latest zoom record."""
+        return getattr(self._current, "zoom_audit", {})
+
+    @property
+    def zoom_views(self) -> tuple[ZoomView, ...]:
+        """Enlarged regions chosen for this worker's query."""
+        return getattr(self._current, "zoom_views", ())
+
+    @property
+    def zoom_raised(self) -> frozenset[str]:
+        """Source URLs of zoom targets that go at high detail instead of low."""
+        return getattr(self._current, "zoom_raised", frozenset())
+
+    @property
+    def referent_audit(self) -> dict[str, Any]:
+        """Read only this worker's latest referent resolution record."""
+        return getattr(self._current, "referent_audit", {})
+
+    @property
+    def timeline_audit(self) -> dict[str, Any]:
+        """Read only this worker's latest timeline navigation record."""
+        return getattr(self._current, "timeline_audit", {})
 
     @property
     def crops(self) -> tuple[Crop, ...]:
@@ -353,8 +388,29 @@ class DetailEvidence(TextSupplement):
     def assemble(self, query: MemoryQuery, hits: Sequence[SearchHit]) -> Evidence:
         """Clear state before original assembly, including all failure paths."""
         self._current.crops = ()
+        self._current.timeline_audit = {}
+        self._current.referent_audit = {}
+        self._current.zoom_audit = {}
+        self._current.zoom_views = ()
+        self._current.zoom_raised = frozenset()
         evidence = super().assemble(query, hits)
         started = monotonic()
         self._current.crops = self.crop_preparer.prepare(evidence.images, self.settings)
         self._current.text_audit["crop_preparation_seconds"] = monotonic() - started
+        if self.navigator is not None and self.settings.timeline_enabled:
+            # Appended after crops are chosen: navigation never changes earlier evidence.
+            evidence, self._current.timeline_audit = self.navigator.extend(
+                query, hits, self.repository, evidence,
+            )
+        if self.resolver is not None and self.settings.referent_enabled:
+            # Last step: only appends images for named items that are still missing.
+            evidence, self._current.referent_audit = self.resolver.extend(
+                query, hits, self.repository, evidence,
+            )
+        if self.zoomer is not None and self.settings.zoom_enabled:
+            # After everything else: points into images already in the evidence and
+            # only adds enlarged views of them; the evidence itself is unchanged.
+            matches = self._current.referent_audit.get("matches") or []
+            (self._current.zoom_views, self._current.zoom_raised,
+             self._current.zoom_audit) = self.zoomer.select(query, evidence, matches, self.added_image_urls)
         return evidence

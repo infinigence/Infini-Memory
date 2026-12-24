@@ -88,3 +88,26 @@ def test_generator_explicitly_selects_views_and_copies_messages_once(
         assert policy.text_audit == {"original": []}
     else:
         assert "detail_crops" not in result.trace
+
+
+
+@pytest.mark.parametrize("detail", ["low", "high"])
+def test_supplement_detail_controls_only_supplement_images(tmp_path: Path, detail: str) -> None:
+    from multimodal_memory.adapters.media import encode_media
+
+    settings = Settings(image_max_edge=256, supplement_detail=detail)
+    base_path, added_path = tmp_path / "base.png", tmp_path / "added.png"
+    Image.new("RGB", (64, 64), "red").save(base_path)
+    Image.new("RGB", (64, 64), "blue").save(added_path)
+    base, added = media_ref(base_path, "base"), media_ref(added_path, "added")
+    added_url = encode_media(added, settings.image_max_edge, settings.image_bytes)[0]
+    evidence = Evidence(images=(base, added))
+    query = MemoryQuery(text="Describe", scope=MemoryScope(corpus_id="c", sample_id="s"))
+    policy = SimpleNamespace(crops=(), added_image_urls=frozenset({added_url}), text_audit={})
+    client = SimpleNamespace(settings=settings, complete=Mock(return_value=({"text": "answer", "citations": []}, {})))
+    SupplementedAnswerGenerator(client, policy).answer(query, evidence)
+    messages, _ = client.complete.call_args.args
+    images = [p["image_url"] for m in messages if isinstance(m.get("content"), list)
+              for p in m["content"] if p.get("type") == "image_url"]
+    # Base assembly images stay high; only the supplement image follows the setting.
+    assert [p["detail"] for p in images] == ["high", detail]

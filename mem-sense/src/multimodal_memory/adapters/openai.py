@@ -76,6 +76,10 @@ class OpenAIClient:
         self.judge_controller = AdaptiveConcurrency(settings.judge_concurrency)
         self.subagent_controller = AdaptiveConcurrency(settings.subagent_concurrency)
         self.key_controller = AdaptiveConcurrency(settings.retrieval_key_concurrency)
+        self.curator_controller = AdaptiveConcurrency(settings.curator_concurrency)
+        self.timeline_controller = AdaptiveConcurrency(settings.timeline_concurrency)
+        self.referent_controller = AdaptiveConcurrency(settings.referent_concurrency)
+        self.zoom_controller = AdaptiveConcurrency(settings.zoom_concurrency)
         self.client = OpenAI(
             api_key=key,
             base_url=settings.base_url,
@@ -85,7 +89,7 @@ class OpenAIClient:
 
     def complete(
         self, messages: list[dict[str, Any]], model: str, *,
-        operation: Literal["reader", "judge", "subagent", "key"] = "reader",
+        operation: Literal["reader", "judge", "subagent", "key", "curator", "timeline", "referent", "referent_fallback", "zoom"] = "reader",
     ) -> tuple[dict[str, Any], dict[str, int]]:
         """Validate completion and JSON inside the full retry boundary."""
 
@@ -97,11 +101,23 @@ class OpenAIClient:
                     max_completion_tokens=(
                         self.settings.subagent_max_completion_tokens
                         if operation == "subagent"
+                        else self.settings.referent_max_completion_tokens
+                        if operation in ("referent", "referent_fallback")
                         else self.settings.max_completion_tokens
                     ),
                     reasoning_effort=(
                         self.settings.retrieval_key_reasoning_effort
                         if operation == "key"
+                        else self.settings.curator_reasoning_effort
+                        if operation == "curator"
+                        else self.settings.timeline_reasoning_effort
+                        if operation == "timeline"
+                        else self.settings.referent_reasoning_effort
+                        if operation == "referent"
+                        else self.settings.referent_fallback_reasoning_effort
+                        if operation == "referent_fallback"
+                        else self.settings.zoom_reasoning_effort
+                        if operation == "zoom"
                         else self.settings.reasoning_effort
                     ),
                     response_format={"type": "json_object"},
@@ -160,7 +176,12 @@ class OpenAIClient:
             request,
             self.settings.attempts,
             {"judge": self.judge_controller, "reader": self.reader_controller,
-             "subagent": self.subagent_controller, "key": self.key_controller}[operation],
+             "subagent": self.subagent_controller, "key": self.key_controller,
+             "curator": self.curator_controller,
+             "timeline": self.timeline_controller,
+             "referent": self.referent_controller,
+             "referent_fallback": self.referent_controller,
+             "zoom": self.zoom_controller}[operation],
         )
 
     def close(self) -> None:

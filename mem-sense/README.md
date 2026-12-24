@@ -51,11 +51,11 @@ The route example needs two kinds of information. The car helps **find the conve
 
 The paper gives two helpers a narrow task. One returns **image IDs** from a set of previews. The other returns **bounding boxes** on selected images. The system adds missing frames or crops to the existing evidence and preserves its order. If a helper fails or produces invalid output, the original evidence remains available.
 
-The implementation here uses session reranking to select additional images. For a heavily downscaled frame, it splits the original near the midpoint along a [low-contrast boundary](src/multimodal_memory/crop_boundary.py). The split depends on pixel differences. It does not target the traffic light based on the question.
+The implementation here follows that design. With `referent_enabled = true`, the **Locator** ([referents.py](src/multimodal_memory/referents.py)) runs a text-only decomposer that lists the items a question names, then a matcher that sees low-detail previews of every image in the retrieved sessions and returns one image ID per item, or null. Matched images that were not delivered are appended with the first 512 characters of their turn text (at most `referent_slots`). With `zoom_enabled = true`, the **Zoomer** ([zoom.py](src/multimodal_memory/zoom.py)) sees the matched images that are in the final evidence, up to `zoom_images`, and returns one box per image or null. The box is cut from the original, enlarged (at most `zoom_max_scale`, long side at most `image_max_edge`) and delivered at high detail right after its source image. Both helpers return only identifiers or boxes; their generated descriptions stay internal, and any failure leaves the evidence unchanged. Both switches are off by default; session reranking still selects supplementary images, and the earlier [low-contrast boundary](src/multimodal_memory/crop_boundary.py) split remains for legacy detail crops.
 
 ## Try it locally
 
-From `infini-sense/`, use Python 3.13+ and uv. These checks use synthetic inputs and require no model credentials.
+From `mem-sense/`, use Python 3.13+ and uv. These checks use synthetic inputs and require no model credentials.
 
 ```bash
 uv sync --locked --group eval
@@ -65,7 +65,7 @@ uv run --locked --group eval multimodal-memory --help
 
 ## Python API
 
-The `infini-sense` package exposes the `multimodal_memory` module and the `multimodal-memory` command. This example uses the bundled street scene. Pass in a configured [MemoryService](src/multimodal_memory/service.py) or use the local Qdrant setup with stand-in models in [test_memory.py](tests/test_memory.py).
+The `mem-sense` package exposes the `multimodal_memory` module and the `multimodal-memory` command. This example uses the bundled street scene. Pass in a configured [MemoryService](src/multimodal_memory/service.py) or use the local Qdrant setup with stand-in models in [test_memory.py](tests/test_memory.py).
 
 Publish the **complete history for one scope** with `ingest`, then call `query` on the same service. A new ingestion replaces the previous batch for that scope.
 

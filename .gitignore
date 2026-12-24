@@ -222,5 +222,5 @@ examples/demo_info/
 # Local settings and credentials
 .env.*
 /config/
-/infini-sense/config*.toml
-!/infini-sense/config*.example.toml
+/mem-sense/config*.toml
+!/mem-sense/config*.example.toml
