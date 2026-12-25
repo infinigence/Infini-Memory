@@ -41,7 +41,7 @@ results = memory.search("When should I send the briefing?", **scope)
 print(results)
 ```
 
-**Try it across sessions.** From `infini-memory/`, run [the chat example](examples/chat_with_memory.py) with `uv run python examples/chat_with_memory.py`. Tell it a preference, type `exit`, then restart and ask about it. The example extracts memories after every turn. Applications can batch turns to reduce model calls.
+**Try it across sessions.** From `infini-memory-manager/`, run [the chat example](examples/chat_with_memory.py) with `uv run python examples/chat_with_memory.py`. Tell it a preference, type `exit`, then restart and ask about it. The example extracts memories after every turn. Applications can batch turns to reduce model calls.
 
 For separate extraction, maintenance, and retrieval schedules, see the [mem_flow engine](src/mem_flow/README.md).
 
