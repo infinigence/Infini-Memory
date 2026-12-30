@@ -50,11 +50,11 @@ LongMemEval_S accuracy (%), 344 questions, judged by gpt-5.5:
 
 A prompt of equal length recovers under a third of the gain: what matters is *which* entries are shown, not how many.
 
-![Per-category scores on LoCoMo, averaged over the five hosts](images/radar.png)
+<img src="images/radar.png" width="640" alt="Per-category scores on LoCoMo, averaged over the five hosts">
 
 Per-category scores on LoCoMo (1,540 questions), averaged over the five hosts, for the host alone and with MemR³ (length rule restored) or MemVenus as the read side; each category shows official F1 and then gpt-5.5 ACC (0–96 scale). MemVenus lies outside the host average on all eight axes.
 
-![Cost against effectiveness on LoCoMo](images/cost_quality.png)
+<img src="images/cost_quality.png" width="420" alt="Cost against effectiveness on LoCoMo">
 
 Cost against effectiveness on LoCoMo (1,540 questions, qwen-plus): overall official F1 against tokens per question spent after the question is known; memory construction is excluded. Colour marks the host; open circle, the host alone; open square, with MemR³ (length rule restored); filled triangle, with MemVenus.
 

@@ -50,11 +50,11 @@ LongMemEval_S 准确率（%），344 题，gpt-5.5 判分：
 
 给宿主同样长度的提示词只能找回不到三分之一的增益：关键在展示*哪些*条目，而不是展示多少条。
 
-![LoCoMo 上按类别的分数，取五个宿主的平均](images/radar.png)
+<img src="images/radar.png" width="640" alt="LoCoMo 上按类别的分数，取五个宿主的平均">
 
 LoCoMo 上（1,540 题）按类别的分数，取五个宿主的平均，分别为宿主单独运行，以及以 MemR³（恢复长度规则）或 MemVenus 作为读取端；每个类别依次给出官方 F1 与 gpt-5.5 判定的 ACC（0–96 量程）。MemVenus 在全部八根轴上都位于宿主平均值之外。
 
-![LoCoMo 上的开销与效果](images/cost_quality.png)
+<img src="images/cost_quality.png" width="420" alt="LoCoMo 上的开销与效果">
 
 LoCoMo 上的开销与效果（1,540 题，qwen-plus）：总体官方 F1 与问题已知之后每题消耗的 token 数；记忆构建不计入。颜色区分宿主；空心圆为宿主单独运行，空心方块为加 MemR³（恢复长度规则），实心三角为加 MemVenus。
 
