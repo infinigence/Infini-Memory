@@ -73,6 +73,20 @@ cp config.example.toml config.toml
 - `data.locomo_path` — `locomo10.json` 的路径；
 - 每个接口的 `api_key_env` — 存放密钥的环境变量名，例如 `export DASHSCOPE_API_KEY=...`。任何 OpenAI 兼容接口都可以（`base_url`、`model`、`api_key_env`）。
 
+### 本地判断模型（Kev）
+
+`compact_kev` 和 `compact_kev_flat` 两种读取设置用 [Kev](https://github.com/jaredpalmer/kev) 逐条判断：它是一个小模型，对每条返回一个概率，不生成文字。模型权重在 Hugging Face 上：[jaredpalmer/kev-0.8b](https://huggingface.co/jaredpalmer/kev-0.8b)（Apache-2.0，底座 Qwen3.5-0.8B-Base）。它是可选的：默认读取设置调用 OpenAI 兼容接口，不需要它。
+
+代码固定了模型版本 `bf75a6a8848ea6960ff2ed108d9ed44c2941174f`，服务端加载的版本不对会拒绝运行。在本地 GPU 上启动（首次启动会从 Hugging Face 下载权重）：
+
+```bash
+git clone https://github.com/jaredpalmer/kev.git
+cd kev && uv sync --extra serve
+uv run --extra serve python -m kev.serve --run jaredpalmer/kev-0.8b@bf75a6a8848ea6960ff2ed108d9ed44c2941174f --port 8029 --device cuda
+```
+
+然后给 `run.py answer` 加上 `--read-profile compact_kev_flat --read-set kev_url=http://127.0.0.1:8029`。
+
 运行离线测试（不调用 API）：
 
 ```bash

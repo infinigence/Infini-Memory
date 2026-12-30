@@ -73,6 +73,20 @@ Put `locomo10.json` ([LoCoMo](https://github.com/snap-research/locomo)) at `data
 - `data.locomo_path` — path to `locomo10.json`;
 - each endpoint's `api_key_env` — the name of an environment variable holding the key, e.g. `export DASHSCOPE_API_KEY=...`. Any OpenAI-compatible endpoint works (`base_url`, `model`, `api_key_env`).
 
+### Local judgment model (Kev)
+
+The `compact_kev` and `compact_kev_flat` read profiles judge each entry with [Kev](https://github.com/jaredpalmer/kev), a small model that returns a probability per entry instead of generating text. The checkpoint is [jaredpalmer/kev-0.8b](https://huggingface.co/jaredpalmer/kev-0.8b) on Hugging Face (Apache-2.0, built on Qwen3.5-0.8B-Base). It is optional: the default read profiles call an OpenAI-compatible API and do not need it.
+
+The code pins revision `bf75a6a8848ea6960ff2ed108d9ed44c2941174f` and refuses a server that serves another one. To serve it on a local GPU (the first start downloads the checkpoint from Hugging Face):
+
+```bash
+git clone https://github.com/jaredpalmer/kev.git
+cd kev && uv sync --extra serve
+uv run --extra serve python -m kev.serve --run jaredpalmer/kev-0.8b@bf75a6a8848ea6960ff2ed108d9ed44c2941174f --port 8029 --device cuda
+```
+
+Then pass `--read-profile compact_kev_flat --read-set kev_url=http://127.0.0.1:8029` to `run.py answer`.
+
 Run the offline tests (no API calls):
 
 ```bash

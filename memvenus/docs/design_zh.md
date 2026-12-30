@@ -83,7 +83,7 @@
    - LoCoMo 上每题平均剩 658 条记录、67 个实体。所有题都解析出了人名，约 10% 的题有时间限制。
 3. **逐条判断（本地 Kev-0.8B）。**
    - Kev 是只输出概率、不生成文字的判断模型（[jaredpalmer/kev](https://github.com/jaredpalmer/kev)，Apache-2.0）。
-     - 版本固定在 `jaredpalmer/kev-0.8b@bf75a6a8`（v1.0），底座是 Qwen3.5-0.8B-Base。
+     - 版本固定在 [jaredpalmer/kev-0.8b](https://huggingface.co/jaredpalmer/kev-0.8b)@bf75a6a8（v1.0），底座是 Qwen3.5-0.8B-Base。
      - 用 `python -m kev.serve` 在一张空闲 GPU 上起服务；服务端加载的版本不对时，拒绝运行。
    - 每条单独问一次（写法在 27 道留出题上试出来的）：
      - 内容："Note from a conversation between A and B, told on <日期>: <句子>"；
