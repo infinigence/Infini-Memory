@@ -20,16 +20,16 @@ STEP=${1:?usage: see the header}
 PY=${PY:-python}
 CFG=${MEMVENUS_CFG:-config.toml}
 A=experiments/ablations/memvenus/locomo/qwen-plus-2025-12-01
-BUILD=$A/ledgerv0_locomo_qwenplus_compactbuild_20261113_084959
-E1=$A/ledgerv0_locomo_qwenplus_e1cat234_20261117_ledger
-KEVFLAT=$A/ledgerv0_locomo_qwenplus_kevflat_20261117_ledger
+BUILD=$A/memvenus_v0_locomo_qwenplus_compactbuild
+E1=$A/memvenus_v0_locomo_qwenplus_e1cat234_memvenus
+KEVFLAT=$A/memvenus_v0_locomo_qwenplus_kevflat_memvenus
 WORKERS=${WORKERS:-3}
 export PYTHONDONTWRITEBYTECODE=1
 
 case "$STEP" in
 seed)
   OUT=${2:?missing <out-prefix>}
-  RUN="${OUT}_ledger"
+  RUN="${OUT}_memvenus"
   [ -e "$RUN/cache" ] && { echo "$RUN/cache exists"; exit 1; }
   mkdir -p "$RUN/cache/kev"
   for src in "$E1" "$KEVFLAT"; do
@@ -49,7 +49,7 @@ seed)
   ;;
 answer)
   PROMPTS=${2:?missing <amem_prompts.jsonl>}; OUT=${3:?missing <out-prefix>}
-  RUN="${OUT}_ledger"
+  RUN="${OUT}_memvenus"
   [ -f "$RUN/cache/kev/probs.jsonl" ] || { echo "seed the cache first"; exit 1; }
   ARGS=(--config "$CFG" --runs-dir "$(dirname "$RUN")" --run-id "$(basename "$RUN")"
         --memvenus-root "$(dirname "$BUILD")" --memvenus-run "$(basename "$BUILD")" --host-context "$PROMPTS"
@@ -67,14 +67,14 @@ compare)
   if [ -e "$CMP" ] && [ -n "$(ls -A "$CMP")" ]; then echo "$CMP exists and is not empty"; exit 1; fi
   mkdir -p "$CMP"
   # A-MEM alone: the frozen run's multi-hop answers (same request, checked in the export) + this run's categories 2-4
-  "$PY" tools/merge_saved_host.py "$PROMPTS" "${OUT}_ledger/answers.amem.jsonl" "$CMP/answers.amem.jsonl"
-  cp "${OUT}_ledger/answers.amem_ledger.jsonl" "$CMP/answers.amem_ledger.jsonl"
+  "$PY" tools/merge_saved_host.py "$PROMPTS" "${OUT}_memvenus/answers.amem.jsonl" "$CMP/answers.amem.jsonl"
+  cp "${OUT}_memvenus/answers.amem_memvenus.jsonl" "$CMP/answers.amem_memvenus.jsonl"
   cp CODE_SHA256SUMS.txt "$CMP/"
   "$PY" run.py score --config "$CFG" --runs-dir "$(dirname "$CMP")" --run-id "$(basename "$CMP")"
   "$PY" run.py compare --config "$CFG" --runs-dir "$(dirname "$CMP")" --run-id "$(basename "$CMP")" \
-    --tags amem,amem_ledger --dev-samples conv-50 --out "$CMP/compare_amem_host.md" > /dev/null
-  "$PY" tools/host_report.py "$CMP" --base amem --tag amem_ledger \
-    --same-notes-as "$A/ledgerv0_locomo_qwenplus_e1cat234_20261117_compare/answers.component.jsonl" \
+    --tags amem,amem_memvenus --dev-samples conv-50 --out "$CMP/compare_amem_host.md" > /dev/null
+  "$PY" tools/host_report.py "$CMP" --base amem --tag amem_memvenus \
+    --same-notes-as "$A/memvenus_v0_locomo_qwenplus_e1cat234_compare/answers.component.jsonl" \
     | tee "$CMP/host_report.md"
   ;;
 *)

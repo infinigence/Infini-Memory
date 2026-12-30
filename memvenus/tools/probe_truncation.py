@@ -63,7 +63,7 @@ def main() -> int:
     jobs = []
     for sid in sids:
         conv = convs[sid]
-        done_dir = run / "ledgers" / sid / "sessions"
+        done_dir = run / "store" / sid / "sessions"
         done = {int(p.stem.split("_")[1]) for p in done_dir.glob("session_*.json")} if done_dir.is_dir() else set()
         session = next(s for s in conv.sessions if s.index not in done)
         system = fill(EXTRACT_SYSTEM, A=conv.speaker_a, B=conv.speaker_b, DOMAINS=", ".join(DOMAINS))

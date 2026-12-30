@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SRC=${1:?answer run dir}
 MODE=${2:?mode, e.g. lightmem+memvenus}
-BUILD=${3:?ledger build dir}
+BUILD=${3:?memvenus build dir}
 OUT=${4:?new diagnostics run dir}
 PY=${PY:-python}
 CFG=${MEMVENUS_CFG:-config.toml}

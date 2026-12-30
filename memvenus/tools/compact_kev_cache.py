@@ -1,4 +1,4 @@
-"""Convert a one-file-per-request Kev cache (runs before 2026-11-17) into the compact cache, no Kev calls.
+"""Convert a one-file-per-request Kev cache (earlier runs) into the compact cache, no Kev calls.
 
     python tools/compact_kev_cache.py <old cache/kev dir> <new, empty dir>
 

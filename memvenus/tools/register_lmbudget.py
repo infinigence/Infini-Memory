@@ -26,8 +26,8 @@ from register_e4 import E1, PROMPTS, paired  # noqa: E402
 
 from memvenus import locomo_f1  # noqa: E402
 
-KEVFLAT = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01/ledgerv0_locomo_qwenplus_kevflat_20261117_ledger"
-PROTOCOL = "ledgerv0_lightmem_locomo_multihop_qwenplus_official_f1_v1"
+KEVFLAT = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01/memvenus_v0_locomo_qwenplus_kevflat_memvenus"
+PROTOCOL = "memvenus_v0_lightmem_locomo_multihop_qwenplus_official_f1_v1"
 LIMIT = 180
 
 

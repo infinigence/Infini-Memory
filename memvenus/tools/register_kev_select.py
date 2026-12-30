@@ -19,22 +19,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from register_compact_runs import (PAPER, PROTOCOL, V0_RUNS, check_answers, check_copies, coverage,  # noqa: E402
                                    paired, read_jsonl, rel, tokens)
 
-BUILD = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01/ledgerv0_locomo_qwenplus_compactbuild_20261113_084959"
-PILOT = PAPER / "experiments/diagnostics/ledger_v0/kev_select_20261117"
+BUILD = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01/memvenus_v0_locomo_qwenplus_compactbuild"
+PILOT = PAPER / "experiments/diagnostics/memvenus_v0/kev_select"
 
 
 def main() -> int:
     out = Path(sys.argv[1])
     flat = "--flat" in sys.argv
-    run, cmp = Path(f"{out}_ledger"), Path(f"{out}_compare")
-    tag, ref = ("ledger_kev_flat", "ledger_kev") if flat else ("ledger_kev", "ledger_compactbuild")
+    run, cmp = Path(f"{out}_memvenus"), Path(f"{out}_compare")
+    tag, ref = ("memvenus_kev_flat", "memvenus_kev") if flat else ("memvenus_kev", "memvenus_compactbuild")
     reports = ("compare_flat_vs_grouped.md" if flat else "compare_kev_vs_current.md", "compare_all.md",
                "strict_item_set_f1.md")
     flat_notes = ["Flat-view A/B: the selected entries and verdicts are identical to the grouped-view run for "
                   "282/282 questions (6 differ only in a stored Kev probability of a duplicate entry text)."]
     now = datetime.now(timezone.utc).isoformat()
     problems: list[str] = []
-    f1 = check_answers(run, "lightmem_ledger", problems)
+    f1 = check_answers(run, "lightmem_memvenus", problems)
     check_copies(cmp, problems)
     kev_rows = read_jsonl(run / "usage_kev.jsonl")
     kev_paid = [r for r in kev_rows if not r.get("cached")]
@@ -42,21 +42,21 @@ def main() -> int:
     kev_server = json.loads(manifests[-1].read_text(encoding="utf-8")).get("kev_server") if manifests else None
     entries = [
         {"run_id": run.name, "kind": "ablation", "status": "verified", "include_in_comparison": True, "path": rel(run),
-         "method": "LightMem + ledger on the compact build, compact reader with Kev-0.8B (local decision model) as the "
+         "method": "LightMem + memvenus on the compact build, compact reader with Kev-0.8B (local decision model) as the "
                    "per-entry selector instead of qwen-plus"
                    + (", flat view (same selection as the grouped-view run, Kev answers from its cache)" if flat else ""),
          "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "judge_model": None, "categories": [1],
          "expected_questions": 282, "metric": "locomo_official_f1", "f1": f1, "f1_pct": round(100 * f1, 2),
          "protocol_id": PROTOCOL, "build_source_run": BUILD.name, "paired_with": V0_RUNS["memvenus"].name,
          "read_settings": json.loads((run / "read_settings.json").read_text(encoding="utf-8")),
-         "kev_server": kev_server, "evidence_coverage": coverage(run, "lightmem_ledger"),
+         "kev_server": kev_server, "evidence_coverage": coverage(run, "lightmem_memvenus"),
          "incremental_api_tokens": tokens(run),
          "kev_usage": {"calls": len(kev_paid), "input_tokens": sum(r.get("input_tokens") or 0 for r in kev_paid),
                        "cached_calls": len(kev_rows) - len(kev_paid), "device": "one H20 (local, no API cost)"},
          "supplementary_metrics": {f"vs_{ref}": paired(cmp, ref, tag),
                                    "vs_lightmem_saved": paired(cmp, "lightmem_saved", tag),
                                    "strict_item_set_f1": (cmp / "strict_item_set_f1.md").read_text(encoding="utf-8")},
-         "comparison_run": cmp.name, "pilot": rel(PILOT / "pilot_kevselect_ledger"),
+         "comparison_run": cmp.name, "pilot": rel(PILOT / "pilot_kevselect_memvenus"),
          "notes": (flat_notes if flat else []) + [
                    "Selection sizes mirror qwen-plus's average (12% of the scope, 35% of it 'yes'); not tuned on gold.",
                    "Kev prompt = variant A2 of tools/kev_relevance.py, chosen on a 27-question pilot.",

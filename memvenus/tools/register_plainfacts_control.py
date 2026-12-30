@@ -20,9 +20,9 @@ from memvenus import locomo_f1  # noqa: E402
 from memvenus.locomo import load_locomo  # noqa: E402
 
 PAPER = Path("experiments")
-COMP = PAPER / "experiments/components/ledger_v0/locomo/qwen-plus-2025-12-01"
-BUILD = COMP / "ledgerv0_locomo_qwenplus_build_20261113_013851"
-MEMVENUS_ANS = COMP / "ledgerv0_locomo_qwenplus_lightmemledger_20261113_013851"
+COMP = PAPER / "experiments/components/memvenus_v0/locomo/qwen-plus-2025-12-01"
+BUILD = COMP / "memvenus_v0_locomo_qwenplus_build"
+MEMVENUS_ANS = COMP / "memvenus_v0_locomo_qwenplus_lightmemmemvenus"
 
 
 def read_jsonl(p: Path) -> list[dict]:
@@ -38,7 +38,7 @@ def main() -> int:
     qa = {q.key: q for c in load_locomo("data/locomo10.json") for q in c.qa}
     want = {k for k, q in qa.items() if q.category == 1}
     problems, f1 = [], {}
-    for tag in ("lightmem_saved", "lightmem", "lightmem_plainfacts", "lightmem_ledger"):
+    for tag in ("lightmem_saved", "lightmem", "lightmem_plainfacts", "lightmem_memvenus"):
         ans = read_jsonl(run / f"answers.{tag}.jsonl")
         keys = [r["key"] for r in ans]
         if len(keys) != len(set(keys)) or set(keys) != want:
@@ -48,7 +48,7 @@ def main() -> int:
         if any(abs(rec[k] - stored.get(k, -1)) > 1e-12 for k in rec):
             problems.append(f"{tag}: stored scores differ from recomputation")
         f1[tag] = sum(rec.values()) / len(rec)
-    for tag in ("lightmem_saved", "lightmem", "lightmem_ledger"):
+    for tag in ("lightmem_saved", "lightmem", "lightmem_memvenus"):
         if sha(run / f"answers.{tag}.jsonl") != sha(MEMVENUS_ANS / f"answers.{tag}.jsonl"):
             problems.append(f"{tag}: copied answers differ from {MEMVENUS_ANS.name}")
     rows = [r for r in read_jsonl(run / "usage.jsonl")]
@@ -62,22 +62,22 @@ def main() -> int:
         return 2
     entry = {
         "run_id": run.name, "kind": "component_control", "status": "verified", "include_in_comparison": True,
-        "path": str(run).replace("/root/wyx-paper-storage/", "").replace(str(PAPER) + "/", ""),
-        "method": "LightMem + plain-fact notes (same-budget control for the alignment ledger)",
+        "path": str(run).replace(str(PAPER.resolve()) + "/", ""),
+        "method": "LightMem + plain-fact notes (same-budget control for the alignment entry store)",
         "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "judge_model": None, "categories": [1],
         "expected_questions": 282, "metric": "locomo_official_f1",
         "f1": f1["lightmem_plainfacts"], "f1_pct": round(100 * f1["lightmem_plainfacts"], 2),
-        "protocol_id": "ledgerv0_lightmem_locomo_multihop_qwenplus_official_f1_v1",
+        "protocol_id": "memvenus_v0_lightmem_locomo_multihop_qwenplus_official_f1_v1",
         "build_source_run": BUILD.name, "paired_with": MEMVENUS_ANS.name,
-        "supplementary_metrics": {"lightmem_ledger_f1_pct": round(100 * f1["lightmem_ledger"], 2),
+        "supplementary_metrics": {"lightmem_memvenus_f1_pct": round(100 * f1["lightmem_memvenus"], 2),
                                   "lightmem_saved_f1_pct": round(100 * f1["lightmem_saved"], 2),
-                                  "comparisons": ["compare.md", "compare_ledger_vs_control.md"]},
+                                  "comparisons": ["compare.md", "compare_memvenus_vs_control.md"]},
         "incremental_api_tokens": tokens,
-        "notes": ["Facts = the ledger build's own extraction (per-window audit files), flattened to dated sentences:",
+        "notes": ["Facts = the memvenus build's own extraction (per-window audit files), flattened to dated sentences:",
                   "no alignment, no structured fields, no grouping or code counting.",
-                  "Same question parse (cached responses of the ledger arm), same per-entry selection, view size and",
+                  "Same question parse (cached responses of the memvenus arm), same per-entry selection, view size and",
                   "quoting; inserted at the same place in LightMem's frozen prompt.",
-                  "Result: ledger - control = -0.71 F1, 95% CI [-3.52, +2.09] (held-out -0.84 [-3.78, +2.09])."],
+                  "Result: memvenus - control = -0.71 F1, 95% CI [-3.52, +2.09] (held-out -0.84 [-3.78, +2.09])."],
         "registered_at": datetime.now(timezone.utc).isoformat(),
         "verification": {"checks": ["282 unique category-1 keys per answer set", "official F1 recomputed = stored",
                                     "copied answer sets identical to their source run"], "passed": True},

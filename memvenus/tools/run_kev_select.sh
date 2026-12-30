@@ -6,16 +6,16 @@
 # and copied in from the v0 run. Then official F1, the strict item-set F1 (wrong extra items count), paired
 # comparisons with the current scheme and the earlier arms, and tokens per question.
 #
-#   KEV_URL=http://127.0.0.1:8029 ./tools/run_kev_select.sh <compact-build-dir> <v0-ledger-answer-dir> \
+#   KEV_URL=http://127.0.0.1:8029 ./tools/run_kev_select.sh <compact-build-dir> <v0-memvenus-answer-dir> \
 #       <compact-compare-dir> <out-prefix> [--keys k1,k2]
 #
 # <compact-compare-dir>  the _compare run of run_compact_build_answer.sh; its answer sets are copied (hash-checked)
-# Writes <out-prefix>_ledger (answers; resumed, never redone) and, without --keys, <out-prefix>_compare.
+# Writes <out-prefix>_memvenus (answers; resumed, never redone) and, without --keys, <out-prefix>_compare.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 BUILD=${1:?usage: see the header}
-V0_LEDGER=${2:?missing <v0-ledger-answer-dir>}
+V0_MEMVENUS=${2:?missing <v0-memvenus-answer-dir>}
 CMP_SRC=${3:?missing <compact-compare-dir>}
 OUT=${4:?missing <out-prefix>}
 KEYS=""
@@ -29,9 +29,9 @@ PROMPTS=${LIGHTMEM_PROMPTS:-$(ls -d "$COMPONENTS"/lightmem_locomo_qwenplus_multi
 WORKERS_ANS=${WORKERS_ANS:-3}
 export PYTHONDONTWRITEBYTECODE=1
 
-RUN="${OUT}_ledger"
+RUN="${OUT}_memvenus"
 mkdir -p "$RUN"
-"$PY" - "$V0_LEDGER" "$RUN" <<'EOF'
+"$PY" - "$V0_MEMVENUS" "$RUN" <<'EOF'
 import json, shutil, sys
 from pathlib import Path
 src, dst = map(Path, sys.argv[1:3])
@@ -51,7 +51,7 @@ ARGS=(--config "$CFG" --runs-dir "$(dirname "$RUN")" --run-id "$(basename "$RUN"
       --memvenus-root "$(dirname "$BUILD")" --memvenus-run "$(basename "$BUILD")" --host-context "$PROMPTS"
       --categories 1 --workers "$WORKERS_ANS" --read-profile compact_kev --read-set "kev_url=$KEV_URL")
 if [ -n "$KEYS" ]; then ARGS+=(--keys "$KEYS"); fi
-echo "== ledger on the compact build, Kev as the selector ($KEV_URL)"
+echo "== memvenus on the compact build, Kev as the selector ($KEV_URL)"
 "$PY" run.py answer "${ARGS[@]}"
 "$PY" run.py score --config "$CFG" --runs-dir "$(dirname "$RUN")" --run-id "$(basename "$RUN")"
 if [ -n "$KEYS" ]; then exit 0; fi
@@ -65,17 +65,17 @@ copy() {  # copy <src> <tag>; refuse partial answer sets
   cp "$src" "$CMP/answers.$tag.jsonl"
   echo "$tag $(sha256sum "$src" | cut -d' ' -f1) $src" >> "$CMP/sources.txt"
 }
-for tag in lightmem_saved lightmem ledger_v0 plainfacts_v0 ledger_compactbuild; do
+for tag in lightmem_saved lightmem memvenus_v0 plainfacts_v0 memvenus_compactbuild; do
   copy "$CMP_SRC/answers.$tag.jsonl" "$tag"
 done
-copy "$RUN/answers.lightmem_memvenus.jsonl" ledger_kev
+copy "$RUN/answers.lightmem_memvenus.jsonl" memvenus_kev
 cp CODE_SHA256SUMS.txt "$CMP/"
 
 R=(--config "$CFG" --runs-dir "$(dirname "$CMP")" --run-id "$(basename "$CMP")")
 "$PY" run.py score "${R[@]}"
-"$PY" run.py compare "${R[@]}" --tags ledger_compactbuild,ledger_kev --dev-samples conv-50 \
+"$PY" run.py compare "${R[@]}" --tags memvenus_compactbuild,memvenus_kev --dev-samples conv-50 \
   --out "$CMP/compare_kev_vs_current.md" > /dev/null
-"$PY" run.py compare "${R[@]}" --tags lightmem_saved,lightmem,ledger_v0,plainfacts_v0,ledger_compactbuild,ledger_kev \
+"$PY" run.py compare "${R[@]}" --tags lightmem_saved,lightmem,memvenus_v0,plainfacts_v0,memvenus_compactbuild,memvenus_kev \
   --dev-samples conv-50 --out "$CMP/compare_all.md" > /dev/null
 
 # strict item-set F1: predicted and gold items matched one to one, so wrong extra items count (tools/attribute_gain.py)
@@ -88,7 +88,7 @@ from memvenus.cli import _bootstrap_ci
 from memvenus.locomo import load_locomo
 cmp = Path(sys.argv[1])
 qa = {q.key: q for c in load_locomo("data/locomo10.json") for q in c.qa}
-tags = ["lightmem_saved", "lightmem", "ledger_v0", "plainfacts_v0", "ledger_compactbuild", "ledger_kev"]
+tags = ["lightmem_saved", "lightmem", "memvenus_v0", "plainfacts_v0", "memvenus_compactbuild", "memvenus_kev"]
 rows = {t: {r["key"]: r for r in map(json.loads, open(cmp / f"answers.{t}.jsonl", encoding="utf-8"))} for t in tags}
 keys = sorted(rows["lightmem"])
 held = [k for k in keys if not k.startswith("conv-50#")]
@@ -102,20 +102,20 @@ def diff(t, ref, ks):
 
 
 print("# Strict item-set F1 (predicted and gold items matched one to one; wrong extra items count)\n")
-print("| answers | precision | recall | item-set F1 | vs lightmem | vs ledger_compactbuild | held-out vs ledger_compactbuild |")
+print("| answers | precision | recall | item-set F1 | vs lightmem | vs memvenus_compactbuild | held-out vs memvenus_compactbuild |")
 print("|---|---|---|---|---|---|---|")
 for t in tags:
     p = sum(sf[t][k][0] for k in keys) / len(keys) * 100
     r = sum(sf[t][k][1] for k in keys) / len(keys) * 100
     f = sum(sf[t][k][2] for k in keys) / len(keys) * 100
     print(f"| {t} | {p:.1f} | {r:.1f} | {f:.2f} | {'-' if t == 'lightmem' else diff(t, 'lightmem', keys)} | "
-          f"{'-' if t == 'ledger_compactbuild' else diff(t, 'ledger_compactbuild', keys)} | "
-          f"{'-' if t == 'ledger_compactbuild' else diff(t, 'ledger_compactbuild', held)} |")
+          f"{'-' if t == 'memvenus_compactbuild' else diff(t, 'memvenus_compactbuild', keys)} | "
+          f"{'-' if t == 'memvenus_compactbuild' else diff(t, 'memvenus_compactbuild', held)} |")
 EOF
 
 # tokens per question (build spread over the questions), and the Kev calls
-CUR=$(dirname "$(awk '$1 == "ledger_compactbuild" {print $3}' "$CMP_SRC/sources.txt")")
-"$PY" tools/tokens_per_question.py --out "$CMP/tokens_per_question.md" --parse-run "$V0_LEDGER" \
+CUR=$(dirname "$(awk '$1 == "memvenus_compactbuild" {print $3}' "$CMP_SRC/sources.txt")")
+"$PY" tools/tokens_per_question.py --out "$CMP/tokens_per_question.md" --parse-run "$V0_MEMVENUS" \
   --arm "current (compact)|$CUR|lightmem+memvenus|$BUILD" --arm "Kev selector|$RUN|lightmem+memvenus|$BUILD"
 "$PY" - "$RUN" <<'EOF' | tee -a "$CMP/tokens_per_question.md"
 import json, sys

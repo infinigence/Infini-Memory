@@ -18,15 +18,15 @@ STEP=${1:?usage: see the header}
 PY=${PY:-python}
 CFG=${MEMVENUS_CFG:-config.toml}
 A=experiments/ablations/memvenus/locomo/qwen-plus-2025-12-01
-BUILD=$A/ledgerv0_locomo_qwenplus_compactbuild_20261113_084959
+BUILD=$A/memvenus_v0_locomo_qwenplus_compactbuild
 WORKERS=${WORKERS:-3}
-TAG=mem0_ledger
+TAG=mem0_memvenus
 export PYTHONDONTWRITEBYTECODE=1
 
 case "$STEP" in
 answer)
   PROMPTS=${2:?missing <mem0-prompts.jsonl>}; OUT=${3:?missing <out-prefix>}; CATS=${4:?missing <categories>}
-  RUN="${OUT}_ledger"
+  RUN="${OUT}_memvenus"
   ARGS=(--config "$CFG" --runs-dir "$(dirname "$RUN")" --run-id "$(basename "$RUN")"
         --memvenus-root "$(dirname "$BUILD")" --memvenus-run "$(basename "$BUILD")" --host-context "$PROMPTS"
         --categories "$CATS" --workers "$WORKERS" --read-profile compact_kev_flat --kev-offline)
@@ -44,12 +44,12 @@ compare)
   CMP="${OUT}_compare"
   [ -e "$CMP" ] && { echo "$CMP exists"; exit 1; }
   mkdir "$CMP"
-  cp "${OUT}_ledger/answers.mem0.jsonl" "$CMP/answers.mem0.jsonl"
-  cp "${OUT}_ledger/answers.mem0_ledger.jsonl" "$CMP/answers.mem0_ledger.jsonl"
+  cp "${OUT}_memvenus/answers.mem0.jsonl" "$CMP/answers.mem0.jsonl"
+  cp "${OUT}_memvenus/answers.mem0_memvenus.jsonl" "$CMP/answers.mem0_memvenus.jsonl"
   cp CODE_SHA256SUMS.txt "$CMP/"
   "$PY" run.py score --config "$CFG" --runs-dir "$(dirname "$CMP")" --run-id "$(basename "$CMP")"
   "$PY" run.py compare --config "$CFG" --runs-dir "$(dirname "$CMP")" --run-id "$(basename "$CMP")" \
-    --tags mem0,mem0_ledger --dev-samples conv-50 --out "$CMP/compare_mem0_host.md" > /dev/null
+    --tags mem0,mem0_memvenus --dev-samples conv-50 --out "$CMP/compare_mem0_host.md" > /dev/null
   cat "$CMP/compare_mem0_host.md"
   ;;
 *)

@@ -1,6 +1,6 @@
 """A host alone vs the host + component, by LoCoMo category. No API calls.
 
-  python tools/host_report.py <compare-dir> --base rag --tag rag_ledger \
+  python tools/host_report.py <compare-dir> --base rag --tag rag_memvenus \
       [--same-notes-as <E1 compare>/answers.component.jsonl]
 
 Reads answers/scores.<base>.jsonl and answers/scores.<tag>.jsonl (run.py score). Reports official F1 by category with

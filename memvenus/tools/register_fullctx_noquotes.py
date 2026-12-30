@@ -5,7 +5,7 @@ gpt-5.5 judge, and the no-source-turns ablation on multi-hop. No API calls.
       <noquotes-run> <noquotes-compare> [--write]
 
 <fullctx-cat234-run>  run.py answer --mode lightmem_full on categories 2-4 (LightMem's template, the whole conversation
-                      instead of its memories); multi-hop comes from the 2026-11-13 run with the same mode and prompts
+                      instead of its memories); multi-hop comes from an earlier run with the same mode and prompts
 <fullctx-compare>     answers.full (1,540: both runs), answers.component, answers.lightmem_saved, scores
 <fullctx-judge>       gpt-5.5 labels of answers.full; labels of component and lightmem_saved re-derived from the cache
 <noquotes-run>        lightmem+memvenus, compact_kev_flat with quotes_per_entry=0 and quotes_maybe=0, multi-hop
@@ -33,15 +33,15 @@ from memvenus.evaluate import JUDGE_PROMPT_SHA256, judge_answer  # noqa: E402
 from memvenus.llm import ChatClient, EndpointConfig  # noqa: E402
 from memvenus.reader import CANDIDATE_DEFAULTS  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-E1_CMP = ABL / "ledgerv0_locomo_qwenplus_e1cat234_20261117_compare"
-E1_JUDGE = ABL / "ledgerv0_locomo_qwenplus_e1judge_gpt55_20261118"
-KEVFLAT = ABL / "ledgerv0_locomo_qwenplus_kevflat_20261117_ledger"
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+E1_CMP = ABL / "memvenus_v0_locomo_qwenplus_e1cat234_compare"
+E1_JUDGE = ABL / "memvenus_v0_locomo_qwenplus_e1judge_gpt55"
+KEVFLAT = ABL / "memvenus_v0_locomo_qwenplus_kevflat_memvenus"
 FULL_MH = PAPER / ("experiments/baselines/full_context/locomo/qwen-plus-2025-12-01/"
-                   "fullctx_locomo_qwenplus_lightmemprompt_multihop_20261113_084250")
-PROMPTS60 = PAPER / ("experiments/components/ledger_v0/locomo/qwen-plus-2025-12-01/"
-                     "lightmem_locomo_qwenplus_cat1234_prompts_20261117_083309/lightmem_prompts.jsonl")
-CONFIG = PAPER / "configs/private/ledger_v0_locomo_judge_gpt55.toml"
+                   "fullctx_locomo_qwenplus_lightmemprompt_multihop")
+PROMPTS60 = PAPER / ("experiments/components/memvenus_v0/locomo/qwen-plus-2025-12-01/"
+                     "lightmem_locomo_qwenplus_cat1234_prompts/lightmem_prompts.jsonl")
+CONFIG = PAPER / "configs/private/memvenus_v0_locomo_judge_gpt55.toml"
 NAMES = {1: "multi_hop", 2: "temporal", 3: "open_domain", 4: "single_hop"}
 
 
@@ -105,8 +105,8 @@ def main() -> int:
     need(set(models) <= {"gpt-5.5", "gpt-5.5-2026-04-24"}, f"endpoint returned other models: {dict(models)}")
 
     # ---------------- no source turns, multi-hop
-    nq = {r["key"]: r for r in read_jsonl(nq_run / "answers.lightmem_ledger.jsonl")}
-    meth = {r["key"]: r for r in read_jsonl(KEVFLAT / "answers.lightmem_ledger.jsonl")}
+    nq = {r["key"]: r for r in read_jsonl(nq_run / "answers.lightmem_memvenus.jsonl")}
+    meth = {r["key"]: r for r in read_jsonl(KEVFLAT / "answers.lightmem_memvenus.jsonl")}
     s = json.loads((nq_run / "read_settings.json").read_text(encoding="utf-8"))
     # the method run predates the candidate settings; it used their defaults (scope, no candidate file)
     ms = {**CANDIDATE_DEFAULTS, **json.loads((KEVFLAT / "read_settings.json").read_text(encoding="utf-8"))}
@@ -156,7 +156,7 @@ def main() -> int:
          "experiment_plan_id": "C4",
          "method": "Full-context reference, LoCoMo categories 2-4: LightMem's answer prompt with its retrieved memories "
                    "replaced by the whole conversation (mode lightmem_full), qwen-plus-2025-12-01, temperature 0, thinking "
-                   "off; multi-hop from fullctx_locomo_qwenplus_lightmemprompt_multihop_20261113_084250 (same mode, prompts)",
+                   "off; multi-hop from fullctx_locomo_qwenplus_lightmemprompt_multihop (same mode, prompts)",
          "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "judge_model": None, "categories": [2, 3, 4],
          "expected_questions": len(c234), "metric": "locomo_official_f1", "host_prompts": PROMPTS60.parent.name,
          "f1_pct_by_category": {NAMES[c]: by_cat({k: f1["full"][k] for k in c234}, c) for c in (2, 3, 4)},
@@ -167,7 +167,7 @@ def main() -> int:
                           "passed": True}},
         {"run_id": fc_cmp.name, "kind": "comparison", "status": "complete", "include_in_comparison": False, "path": rel(fc_cmp),
          "experiment_plan_id": "C4",
-         "method": "Full context (1,540: the 2026-11-13 multi-hop run and the 2026-11-19 categories 2-4 run) vs LightMem "
+         "method": "Full context (1,540: the multi-hop run and the categories 2-4 run) vs LightMem "
                    "saved answers and LightMem + component, official F1 by category",
          "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "categories": [1, 2, 3, 4], "questions": len(keys),
          "metric": "locomo_official_f1", "table": fc_tab, "paired": {"f1_component_vs_full": fc_pair["f1_component_vs_full"]},

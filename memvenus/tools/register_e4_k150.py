@@ -2,7 +2,7 @@
 
   python tools/register_e4_k150.py <out-prefix> <diagnostics-dir> [--write]
 
-Registers <out-prefix>_sim150_ledger (read side for categories 1-4, answers for multi-hop) and
+Registers <out-prefix>_sim150_memvenus (read side for categories 1-4, answers for multi-hop) and
 <out-prefix>_k150_compare (multi-hop: method vs sim30 / sim90 / sim150). Back up index.json before --write.
 """
 import fcntl
@@ -24,7 +24,7 @@ from memvenus import locomo_f1  # noqa: E402
 
 def main() -> int:
     out, diag = Path(sys.argv[1]), Path(sys.argv[2])
-    run, cmp = Path(f"{out}_sim150_ledger"), Path(f"{out}_k150_compare")
+    run, cmp = Path(f"{out}_sim150_memvenus"), Path(f"{out}_k150_compare")
     now = datetime.now(timezone.utc).isoformat()
     problems: list[str] = []
 
@@ -36,8 +36,8 @@ def main() -> int:
     mh = {k for k, q in QA.items() if q.category == 1}
     prompts = {r["key"]: r["prompt_sha256"] for r in read_jsonl(PROMPTS / "lightmem_prompts.jsonl")}
     cand_file = diag / "candidates/candidates.jsonl"
-    views = {r["key"]: r for r in read_jsonl(run / "views.lightmem_ledger.jsonl")}
-    ans = {r["key"]: r for r in read_jsonl(run / "answers.lightmem_ledger.jsonl")}
+    views = {r["key"]: r for r in read_jsonl(run / "views.lightmem_memvenus.jsonl")}
+    ans = {r["key"]: r for r in read_jsonl(run / "answers.lightmem_memvenus.jsonl")}
     need(set(views) == all_keys, "views: not the 1540 category 1-4 questions")
     need(set(ans) == mh, "answers: not the 282 multi-hop questions")
     need(all(r["host_prompt_sha256"] == prompts[k] for k, r in ans.items()), "a LightMem prompt differs from the export")
@@ -46,7 +46,7 @@ def main() -> int:
          "answers' selection or view differs from the read-side run")
     need(all(len(r["memvenus"]["selected"]) <= 150 for r in views.values()), "more than 150 entries selected")
     s = json.loads((run / "read_settings.json").read_text(encoding="utf-8"))
-    method = json.loads((Path(f"{E1}_ledger") / "read_settings.json").read_text(encoding="utf-8"))
+    method = json.loads((Path(f"{E1}_memvenus") / "read_settings.json").read_text(encoding="utf-8"))
     need(s["candidates"] == "similarity" and s["cand_k"] == 150 and s["cand_file_sha256"] == sha(cand_file),
          "candidate settings or candidate file hash wrong")
     need({k: v for k, v in s.items() if k in method and not k.startswith("cand")} ==
@@ -78,7 +78,7 @@ def main() -> int:
         {"run_id": run.name, "kind": "ablation", "status": "verified", "include_in_comparison": True, "path": rel(run),
          "experiment_plan_id": "E4",
          "method": "Retrieve-then-filter control, k=150 (supplement): LightMem + component with candidates = the 150 "
-                   "ledger entries closest to the question by bge-m3; same Kev-0.8B selector, selection budget (12% of "
+                   "memvenus entries closest to the question by bge-m3; same Kev-0.8B selector, selection budget (12% of "
                    "the scope, at least 10, capped at 150), flat view and LightMem prompts. Read side for categories 1-4, "
                    "answers for multi-hop only",
          "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "judge_model": None, "categories": [1],

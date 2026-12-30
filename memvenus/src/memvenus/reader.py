@@ -41,7 +41,7 @@ READ_PROFILES: dict[str, dict[str, Any]] = {
                 "group_mode": "code", "view_format": "compact", "max_view_entries": 60, "quotes_per_entry": 2,
                 "quotes_maybe": 1, "prefilter_k": 0, **SELECTOR_DEFAULTS, **CANDIDATE_DEFAULTS},
 }
-# compact with the flat view (adopted 2026-11-17): the same entries, neither grouped by item nor counted
+# compact with the flat view: the same entries, neither grouped by item nor counted
 READ_PROFILES["compact_flat"] = {**READ_PROFILES["compact"], "view_format": "flat"}
 # compact with Kev-0.8B (v1.0) instead of the model's per-entry verdicts; everything else unchanged
 READ_PROFILES["compact_kev"] = {**READ_PROFILES["compact"], "selector": "kev",

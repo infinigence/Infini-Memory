@@ -1,6 +1,6 @@
 """Verify the token-reduction ablation runs and register them in experiments/index.json (idempotent).
 
-Step 1: the compact reader on the v0 build (<step1>_ledger, <step1>_plainfacts, <step1>_compare).
+Step 1: the compact reader on the v0 build (<step1>_memvenus, <step1>_plainfacts, <step1>_compare).
 Step 2: the compact build and the compact reader on it (<build>, <step2>_<arm>..., <step2>_compare).
 Same locking convention as tools/register_memvenus_runs.py.
 
@@ -24,13 +24,13 @@ from memvenus.locomo import load_locomo  # noqa: E402
 from memvenus.store import EntryStore  # noqa: E402
 
 PAPER = Path("experiments")
-COMP = PAPER / "experiments/components/ledger_v0/locomo/qwen-plus-2025-12-01"
-V0_BUILD = COMP / "ledgerv0_locomo_qwenplus_build_20261113_013851"
-V0_RUNS = {"ledger": COMP / "ledgerv0_locomo_qwenplus_lightmemledger_20261113_013851",
-           "plainfacts": COMP / "ledgerv0_locomo_qwenplus_lightmemplainfacts_20261113_081533"}
+COMP = PAPER / "experiments/components/memvenus_v0/locomo/qwen-plus-2025-12-01"
+V0_BUILD = COMP / "memvenus_v0_locomo_qwenplus_build"
+V0_RUNS = {"memvenus": COMP / "memvenus_v0_locomo_qwenplus_lightmemmemvenus",
+           "plainfacts": COMP / "memvenus_v0_locomo_qwenplus_lightmemplainfacts"}
 # offline checks of the compact code: v0 replays, token estimate, and a 3-session pilot build of conv-26
-DIAG = PAPER / "experiments/diagnostics/ledger_v0/compact_20261113"
-PROTOCOL = "ledgerv0_lightmem_locomo_multihop_qwenplus_official_f1_v1"
+DIAG = PAPER / "experiments/diagnostics/memvenus_v0/compact"
+PROTOCOL = "memvenus_v0_lightmem_locomo_multihop_qwenplus_official_f1_v1"
 QA = {q.key: q for c in load_locomo("data/locomo10.json") for q in c.qa}
 WANT = {k for k, q in QA.items() if q.category == 1}
 
@@ -44,7 +44,9 @@ def sha(p: Path) -> str:
 
 
 def rel(p: Path) -> str:
-    return str(p.resolve()).replace("/root/wyx-paper-storage/", "").replace(str(PAPER) + "/", "")
+    s = str(p.resolve())
+    root = str(PAPER.resolve()) + "/"
+    return s[len(root):] if s.startswith(root) else s
 
 
 def tokens(run: Path) -> dict:
@@ -145,7 +147,7 @@ def main() -> int:
                                                        "passed": True}}
 
     cmp1 = Path(f"{step1}_compare")
-    for arm, name in (("ledger", "ledger v0"), ("plainfacts", "plain-fact notes")):
+    for arm, name in (("memvenus", "memvenus v0"), ("plainfacts", "plain-fact notes")):
         entries.append(answer_entry(
             Path(f"{step1}_{arm}"), arm, V0_BUILD,
             f"LightMem + {name}, compact reader (read side only: short lines in size-based batches, numbered "
@@ -153,12 +155,12 @@ def main() -> int:
             cmp1, ["Same build (v0) and same cached question parse as the v0 arm; only the reader settings differ.",
                    "conv-50 was inspected during development; report held-out (9 conversations) alongside all."],
             own=f"{arm}_compact", refs=[f"{arm}_v0"], checks=[replay_identical(arm, problems)]))
-    entries.append(compare_entry(cmp1, "Paired official-F1 comparison: v0 reader vs compact reader, ledger and plain facts",
-                                 ["compare_ledger.md", "compare_plainfacts.md", "compare_all.md"]))
+    entries.append(compare_entry(cmp1, "Paired official-F1 comparison: v0 reader vs compact reader, memvenus and plain facts",
+                                 ["compare_memvenus.md", "compare_plainfacts.md", "compare_all.md"]))
 
     bs = json.loads((build / "build_settings.json").read_text(encoding="utf-8"))
     stats = Counter()
-    for d in sorted(p for p in (build / "ledgers").iterdir() if p.is_dir()):
+    for d in sorted(p for p in (build / "store").iterdir() if p.is_dir()):
         led = EntryStore.load(d / "ops.jsonl", d.name)
         stats.update(records=len(led.records), entities=len(led.entities), sessions=len(led.sessions_done))
         for st in led.sessions_done.values():
@@ -168,10 +170,10 @@ def main() -> int:
     if stats["sessions"] != 272:
         problems.append(f"{build.name}: {stats['sessions']} of 272 sessions")
     entries.append({"run_id": build.name, "kind": "ablation_build", "status": "complete", "include_in_comparison": False,
-                    "path": rel(build), "method": "ledger build, compact profile (short-key extraction without model "
+                    "path": rel(build), "method": "memvenus build, compact profile (short-key extraction without model "
                                                   "dates, 2,000-token cap, no alignment)",
                     "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "build_settings": bs,
-                    "api_tokens": tokens(build), "ledger": dict(stats),
+                    "api_tokens": tokens(build), "memvenus": dict(stats),
                     "pilot": {"path": rel(DIAG / "pilot_compactbuild_conv26"), "scope": "conv-26, sessions 1-3",
                               "api_tokens": tokens(DIAG / "pilot_compactbuild_conv26")},
                     "notes": ["About 95% of the truncated extraction calls are paraphrase loops (>= 5 records cut "
@@ -180,11 +182,11 @@ def main() -> int:
                     "registered_at": now})
 
     cmp2 = Path(f"{step2}_compare")
-    arms = [a for a in ("ledger", "plainfacts") if Path(f"{step2}_{a}").exists()]
+    arms = [a for a in ("memvenus", "plainfacts") if Path(f"{step2}_{a}").exists()]
     for arm in arms:
         entries.append(answer_entry(
             Path(f"{step2}_{arm}"), arm, build,
-            f"LightMem + {'ledger' if arm == 'ledger' else 'plain-fact notes'} on the compact build (no alignment), "
+            f"LightMem + {'memvenus' if arm == 'memvenus' else 'plain-fact notes'} on the compact build (no alignment), "
             "compact reader", cmp2,
             ["Build: short-key extraction without model date estimates, 2,000-token cap, no alignment.",
              "conv-50 was inspected during development; report held-out (9 conversations) alongside all."],

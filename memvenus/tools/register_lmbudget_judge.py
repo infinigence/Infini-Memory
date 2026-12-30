@@ -4,7 +4,7 @@
   python tools/register_lmbudget_judge.py <judge-run> <compare-dir> [--write]
 
 <judge-run>    run.py judge over answers.{lightmem_saved,budget,component}.jsonl, its cache seeded with the E1 judge run's
-<compare-dir>  the same-budget comparison (ledgerv0_locomo_qwenplus_lmbudget180_cat1234_20261118_compare)
+<compare-dir>  the same-budget comparison (memvenus_v0_locomo_qwenplus_lmbudget180_cat1234_compare)
 
 Every label of the three arms is re-derived offline from the run's response cache with the run's judge settings (a
 request that is not cached fails, so no API call can happen). The lightmem_saved and component labels must equal the
@@ -30,10 +30,10 @@ from memvenus.cli import _bootstrap_ci  # noqa: E402
 from memvenus.evaluate import JUDGE_PROMPT_SHA256, judge_answer  # noqa: E402
 from memvenus.llm import ChatClient, EndpointConfig  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-E1_JUDGE = ABL / "ledgerv0_locomo_qwenplus_e1judge_gpt55_20261118"
-CONFIG = PAPER / "configs/private/ledger_v0_locomo_judge_gpt55.toml"
-PROTOCOL = "ledgerv0_lightmem_locomo_cat1234_gpt55_judge_v1"
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+E1_JUDGE = ABL / "memvenus_v0_locomo_qwenplus_e1judge_gpt55"
+CONFIG = PAPER / "configs/private/memvenus_v0_locomo_judge_gpt55.toml"
+PROTOCOL = "memvenus_v0_lightmem_locomo_cat1234_gpt55_judge_v1"
 TAGS = ("lightmem_saved", "budget", "component")
 LABEL = {"lightmem_saved": "LightMem 60", "budget": "LightMem 180", "component": "LightMem + component"}
 NAMES = {1: "multi-hop", 2: "temporal", 3: "open-domain", 4: "single-hop"}

@@ -13,13 +13,13 @@ commit: graph, prompts, routing, budgets); this script supplies the two things t
   "<question>. <retrieval_query>" (MemR3's rule).
 - The LLM: every MemR3 call goes through our client to the same endpoint as all other runs ([answer_lightmem]:
   qwen-plus-2025-12-01, temperature 0, thinking off; MemR3 itself asks for temperature 0), with its response cache
-  and usage ledger. MemR3's own OpenAI client is pointed at an unreachable address, so no call can bypass this.
+  and usage log. MemR3's own OpenAI client is pointed at an unreachable address, so no call can bypass this.
 
 Settings (the paper's): --max-iterations 5, --max-reflect-streak 1 (the released default); --top-k 15 memories per
 retrieval, the paper's setting for its fact-based backend (Zep, n_fact = 15).
 
 Run with the MemR3 venv (lightmem env + langgraph, json-repair):
-  python tools/run_memr3_lightmem.py <run-dir> --config <ledger config> \
+  python tools/run_memr3_lightmem.py <run-dir> --config <memvenus config> \
       --categories 1,2,3,4 [--keys k1,k2] [--workers 3] [--gpu 5] [--offline]
 
 Writes <run-dir>/answers.memr3_lightmem.jsonl (resumable; same row format as run.py answer, plus the MemR3 trace),
@@ -42,7 +42,6 @@ from types import SimpleNamespace
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 MEMR3_COMMIT = "76aeb0d6a853e27c10525b14db04ec34fe8ef6a3"
-LIGHTMEM_RUN = "/root/wyx-lightmem-runs/lightmem_qwenplus_512_07_full_20261111_173700"
 MEM, QUE = "Memories for user ", "\n\nQuestion: "
 
 
@@ -57,8 +56,9 @@ def sha256_file(path: Path) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run_dir")
-    ap.add_argument("--config", required=True, help="ledger_v0 config; its [answer_lightmem] endpoint is used")
-    ap.add_argument("--lightmem-run", default=LIGHTMEM_RUN)
+    ap.add_argument("--config", required=True, help="memvenus_v0 config; its [answer_lightmem] endpoint is used")
+    ap.add_argument("--lightmem-run", default=os.environ.get("LIGHTMEM_RUN"),
+                    help="LightMem baseline run directory (or set LIGHTMEM_RUN)")
     ap.add_argument("--memr3-dir", default="MemR3")
     ap.add_argument("--categories", default="1,2,3,4")
     ap.add_argument("--keys")

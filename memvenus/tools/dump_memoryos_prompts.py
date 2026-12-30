@@ -16,7 +16,7 @@ messages must hash to the run's stored answer_prompt_sha256; any mismatch fails 
 
 Run with the run's environment (lightmem + faiss-cpu 1.12):
   python tools/dump_memoryos_prompts.py <memoryos-run> <new-out-dir> \
-      --config <ledger config, for the live keyword calls> --categories 1,2,3,4 --gpu 5 [--offline]
+      --config <memvenus config, for the live keyword calls> --categories 1,2,3,4 --gpu 5 [--offline]
 
 Writes memoryos_prompts.jsonl ({key, sample_id, qa_index, category, question, system, prompt (the user message),
 prompt_sha256, system_sha256, messages_sha256, keywords_source, retrieved_pages, knowledge_items}) and summary.json.
@@ -51,7 +51,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run", help="the frozen MemoryOS run (read only)")
     ap.add_argument("out", help="new, empty output directory")
-    ap.add_argument("--config", required=True, help="ledger_v0 config whose [answer_lightmem] endpoint reaches qwen-plus")
+    ap.add_argument("--config", required=True, help="memvenus_v0 config whose [answer_lightmem] endpoint reaches qwen-plus")
     ap.add_argument("--categories", default="1,2,3,4")
     ap.add_argument("--samples")
     ap.add_argument("--gpu", default="5")

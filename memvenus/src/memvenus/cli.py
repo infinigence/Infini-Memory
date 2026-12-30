@@ -602,7 +602,7 @@ def cmd_report(args, cfg) -> int:
 
 
 # ----------------------------------------------------------------------------- compare
-def _bootstrap_ci(diffs: list[float], n_boot: int = 10000, seed: int = 20261112) -> tuple[float, float]:
+def _bootstrap_ci(diffs: list[float], n_boot: int = 10000, seed: int = 0) -> tuple[float, float]:
     import random
     rng = random.Random(seed)
     n = len(diffs)
@@ -785,7 +785,7 @@ def main(argv: list[str] | None = None) -> int:
 
     il = common(sub.add_parser("import-lightmem", help="copy LightMem's stored predictions (no API calls)"))
     il.add_argument("--run-id", required=True)
-    il.add_argument("--lightmem-dir", default="../lightmem_full_20261111_173700/results")
+    il.add_argument("--lightmem-dir", required=True, help="LightMem run directory holding its stored results")
     il.add_argument("--samples")
     il.add_argument("--categories", default="1")
     il.add_argument("--baseline-judge-model", default="qwen-plus-2025-12-01")

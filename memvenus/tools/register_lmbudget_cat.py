@@ -25,8 +25,8 @@ from register_e4 import E1, PROMPTS, PROTOCOL, paired  # noqa: E402
 
 from memvenus import locomo_f1  # noqa: E402
 
-COMP = PAPER / "experiments/components/ledger_v0/locomo/qwen-plus-2025-12-01"
-MH_PROMPTS = COMP / "lightmem_locomo_qwenplus_budget180_multihop_prompts_20261118"
+COMP = PAPER / "experiments/components/memvenus_v0/locomo/qwen-plus-2025-12-01"
+MH_PROMPTS = COMP / "lightmem_locomo_qwenplus_budget180_multihop_prompts"
 NAMES = {1: "multi_hop", 2: "temporal", 3: "open_domain", 4: "single_hop"}
 LIMIT = 180
 
@@ -113,14 +113,14 @@ def main() -> int:
          "approx_tokens_by_category": psum["approx_tokens_by_category"],
          "notes": ["One k for every category: LightMem + component's real prompt tokens are 7,279-7,326 per question in "
                    "every category, and LightMem's 60-memory prompts 2,610-2,672 chars/4.",
-                   "The 282 multi-hop rows are identical to lightmem_locomo_qwenplus_budget180_multihop_prompts_20261118.",
+                   "The 282 multi-hop rows are identical to lightmem_locomo_qwenplus_budget180_multihop_prompts.",
                    "Template head and question tail identical to the 60-memory prompts for all 1,540 questions."],
          "registered_at": now},
         {"run_id": run.name, "kind": "ablation", "status": "verified", "include_in_comparison": True, "path": rel(run),
          "experiment_plan_id": "C0-budget",
          "method": f"Same-budget host control, categories 2-4: LightMem alone with {LIMIT} retrieved memories, answered "
                    "by qwen-plus-2025-12-01 (whole prompt as one system message, temperature 0, thinking off), nothing "
-                   "inserted. Multi-hop: ledgerv0_locomo_qwenplus_lmbudget180_20261118",
+                   "inserted. Multi-hop: memvenus_v0_locomo_qwenplus_lmbudget180",
          "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "judge_model": None, "categories": [2, 3, 4],
          "expected_questions": 1258, "metric": "locomo_official_f1",
          "f1_pct_by_category": {NAMES[c]: by_cat({k: f1["budget"][k] for k in rest}, c) for c in (2, 3, 4)},

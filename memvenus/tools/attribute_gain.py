@@ -31,12 +31,12 @@ from memvenus.locomo import load_locomo  # noqa: E402
 
 LOCOMO = "data/locomo10.json"
 E = Path("experiments")
-C = E / "components/ledger_v0/locomo/qwen-plus-2025-12-01"
-A = E / "ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-LEDGER_V0 = C / "ledgerv0_locomo_qwenplus_lightmemledger_20261113_013851"
-PROMPTS = C / "lightmem_locomo_qwenplus_multihop_prompts_20261112_165310/lightmem_prompts.jsonl"
-VIEW_ARMS = ("v0 ledger", "plain facts v0", "current (compact)")
-HEAD = ("Ledger view", "Interpretation:", "Time restriction:", "Memory notes for:")
+C = E / "components/memvenus_v0/locomo/qwen-plus-2025-12-01"
+A = E / "ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+MEMVENUS_V0 = C / "memvenus_v0_locomo_qwenplus_lightmemmemvenus"
+PROMPTS = C / "lightmem_locomo_qwenplus_multihop_prompts/lightmem_prompts.jsonl"
+VIEW_ARMS = ("v0 memvenus", "plain facts v0", "current (compact)")
+HEAD = ("MemVenus view", "Interpretation:", "Time restriction:", "Memory notes for:")
 QUOTE = re.compile(r"^\s+D\d+:\d+ \(")
 STOP = set("a an the and or of to in on at for with her his their its is was are were by from as that this "
            "be been into about some s".split())
@@ -50,10 +50,10 @@ def arms() -> dict[str, Path]:
                          "fullctx_locomo_qwenplus_lightmemprompt_multihop_*/answers.lightmem_full.jsonl"))
     if len(full) != 1:
         sys.exit(f"expected one full-context answer set, found {full}")
-    return {"LightMem": LEDGER_V0 / "answers.lightmem.jsonl", "full context": full[0],
-            "v0 ledger": LEDGER_V0 / "answers.lightmem_ledger.jsonl",
-            "plain facts v0": C / "ledgerv0_locomo_qwenplus_lightmemplainfacts_20261113_081533/answers.lightmem_plainfacts.jsonl",
-            "current (compact)": A / "ledgerv0_locomo_qwenplus_compactfull_20261116_ledger/answers.lightmem_ledger.jsonl"}
+    return {"LightMem": MEMVENUS_V0 / "answers.lightmem.jsonl", "full context": full[0],
+            "v0 memvenus": MEMVENUS_V0 / "answers.lightmem_memvenus.jsonl",
+            "plain facts v0": C / "memvenus_v0_locomo_qwenplus_lightmemplainfacts/answers.lightmem_plainfacts.jsonl",
+            "current (compact)": A / "memvenus_v0_locomo_qwenplus_compactfull_memvenus/answers.lightmem_memvenus.jsonl"}
 
 
 def toks(s) -> set[str]:
