@@ -82,7 +82,7 @@ tools/compare_extraction.py <条目库 run A> <条目库 run B>                 
 
 ### 用 Kev 做逐条判断（`compact_kev`）
 
-`--read-profile compact_kev` 和 compact 一样，只是逐条判断交给本地的 [Kev](https://github.com/jaredpalmer/kev)，不再调 qwen-plus。Kev 是只输出概率的判断模型，用 `python -m kev.serve` 启动。
+`--read-profile compact_kev` 和 compact 一样，只是逐条判断交给本地的 [Kev](https://github.com/jaredpalmer/kev)，不再调 qwen-plus。权重在 Hugging Face 上（[jaredpalmer/kev-0.8b](https://huggingface.co/jaredpalmer/kev-0.8b)），启动命令见 README。Kev 是只输出概率的判断模型，用 `python -m kev.serve` 启动。
 - 每条记录单独问一次"能否用来回答这道题"，Kev 返回概率。
 - 取范围内前 12% 的条目（至少 10 条）：其中前 35% 记"相关"，其余记"可能"。
 - 模型版本固定在 `kev_run`，服务端加载的不是这个版本就拒绝运行。
