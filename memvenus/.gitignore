@@ -1,0 +1,8 @@
+config.toml
+runs/
+cache/
+__pycache__/
+*.tmp
+
+data/
+secrets.toml

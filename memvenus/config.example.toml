@@ -1,0 +1,71 @@
+# Copy to config.toml (git-ignored) and adjust. API keys are not stored here: each endpoint names
+# a key (api_key_env) that is looked up in the environment first, then in paths.secrets_file.
+
+[data]
+locomo_path = "data/locomo10.json"   # sha256 is checked against LoCoMo10
+
+[paths]
+runs_dir = "runs"     # every command writes into <runs_dir>/<run-id>/
+cache_dir = ""        # "" = response cache inside each run directory; or a shared directory
+# secrets_file = "secrets.toml"   # TOML with a [secrets] table, e.g. DASHSCOPE_API_KEY = "..."
+
+# Memory building and MemVenus's own read-side calls (parse / select / group).
+# Same model and sampling as the LightMem baseline's memory construction.
+[builder]
+base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+model = "qwen-plus-2025-12-01"
+api_key_env = "DASHSCOPE_API_KEY"
+temperature = 0.1
+top_p = 0.1
+max_tokens = 12000
+extra_body = { enable_thinking = false }
+json_mode = true
+max_concurrency = 8
+min_interval_seconds = 0.3
+timeout_seconds = 180
+max_retries = 4
+
+# Answers for the memvenus, oracle, full, full+memvenus, host and other modes.
+[answer]
+base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+model = "qwen-plus-2025-12-01"
+api_key_env = "DASHSCOPE_API_KEY"
+temperature = 0.0
+max_tokens = 1024
+extra_body = { enable_thinking = false }
+json_mode = false
+max_concurrency = 4
+min_interval_seconds = 0.8
+timeout_seconds = 180
+max_retries = 4
+
+# Answers for the lightmem / lightmem+memvenus modes: LightMem's own request, unchanged
+# (whole prompt as one system message, temperature 0, thinking off, no max_tokens / top_p).
+[answer_lightmem]
+base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+model = "qwen-plus-2025-12-01"
+api_key_env = "DASHSCOPE_API_KEY"
+temperature = 0.0
+extra_body = { enable_thinking = false }
+json_mode = false
+max_concurrency = 4
+min_interval_seconds = 0.8
+timeout_seconds = 120
+max_retries = 2
+
+# Optional LLM judge (the main metric is the official LoCoMo F1, computed by `score`).
+# [judge]
+# base_url = "https://YOUR-JUDGE-ENDPOINT/v1"
+# model = "gpt-5.5"
+# api_key_env = "JUDGE_API_KEY"
+# temperature = 0.0
+# json_mode = true
+
+[writer]
+k_records = 6     # alignment candidates per new record
+k_entities = 6    # alignment candidates per new entity
+
+[reader]
+batch_size = 80          # entry lines per select call
+max_view_entries = 60    # entries shown in one view
+quotes_per_entry = 3     # original turns quoted per entry

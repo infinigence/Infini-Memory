@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memvenus"
+version = "0.1.0"
+description = "Deciding late for cross-session questions over long-term conversational memory"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+f1 = ["nltk>=3.8"]
+
+[project.scripts]
+memvenus = "memvenus.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["memvenus"]
+
+[tool.setuptools.package-data]
+memvenus = ["*.txt"]
