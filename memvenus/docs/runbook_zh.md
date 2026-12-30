@@ -87,7 +87,7 @@ tools/compare_extraction.py <条目库 run A> <条目库 run B>                 
 - 取范围内前 12% 的条目（至少 10 条）：其中前 35% 记"相关"，其余记"可能"。
 - 模型版本固定在 `kev_run`，服务端加载的不是这个版本就拒绝运行。
 - Kev 的结果缓存在 `cache/kev/probs.jsonl`，每个请求一行（键和概率），调用记录写进 `usage_kev.jsonl`。前 1,000 个请求的完整请求和回复另存在 `cache/kev/requests_sample.jsonl`。
-- 11-17 之前的运行是每个请求一个 `<键>.json`，仍能直接读取；`tools/compact_kev_cache.py <旧目录> <新目录>` 把它转成紧凑格式，键和概率不变。
+- 较早的运行是每个请求一个 `<键>.json`，仍能直接读取；`tools/compact_kev_cache.py <旧目录> <新目录>` 把它转成紧凑格式，键和概率不变。
 - 服务地址用 `--read-set kev_url=...` 指定。
 
 ```
@@ -99,7 +99,7 @@ KEV_CACHE=<新目录> READ_PROFILE=compact_kev tools/check_v0_replay.sh ...  # �
 
 ### E1：LightMem 加组件，类别 1–4
 
-`tools/run_e1_lightmem.sh` 在类别 2–4 上跑 LightMem + 组件（`compact_kev_flat`），多跳沿用 kevflat 那次的答案，对照 LightMem 存档答案，按类别报官方 F1 和配对置信区间（全部和留出）。LightMem 的作答提示词用 `tools/dump_lightmem_prompts.py --categories 1,2,3,4` 导出。结果见 `results/2026-11-17_e1_lightmem_cat1234.md`。
+`tools/run_e1_lightmem.sh` 在类别 2–4 上跑 LightMem + 组件（`compact_kev_flat`），多跳沿用 kevflat 那次的答案，对照 LightMem 存档答案，按类别报官方 F1 和配对置信区间（全部和留出）。LightMem 的作答提示词用 `tools/dump_lightmem_prompts.py --categories 1,2,3,4` 导出。结果见 `results/e1_lightmem_cat1234.md`。
 
 ```
 KEV_URL=http://127.0.0.1:8029 tools/run_e1_lightmem.sh <compact 条目库> <kevflat 作答 run> <输出前缀> [--keys k1,k2]
@@ -121,21 +121,21 @@ tools/run_e4.sh compare <输出前缀> <类别> [k ...]                         
 tools/register_e4.py <输出前缀> <读取侧目录> [--write]                            # 核对并登记进 index.json（先备份）
 ```
 
-结果见 `results/2026-11-18_e4_retrieve_then_filter.md`。
+结果见 `results/e4_retrieve_then_filter.md`。
 
-### 平铺视图（当前架构，2026-11-17 起）
+### 平铺视图（当前架构）
 
 `view_format = "flat"` 的视图里，每条记录的写法和 compact 一样，但不按项归组，也不给"Matching items"或"Entry count"之类的数字：
 - 先列"相关"的条目，再列"可能相关"的条目，各按讲述日期排序；
 - 插进宿主提示词时，用笔记的标题。
 
 对应的读取设置：
-- **`compact_kev_flat`：当前架构**（11-17 定下），Kev 逐条判断；
+- **`compact_kev_flat`：当前架构**，Kev 逐条判断；
 - `compact_flat`：备选，qwen-plus 逐条判断，不需要 GPU。
 
 配置文件里的默认读取设置仍是 `v0`，这样不带 `--read-profile` 的命令（比如 `check_v0_replay.sh`）照旧能复现旧结果。跑当前架构时，要显式加上 `--read-profile compact_kev_flat`。
 
-`tools/run_kev_flat.sh` 用同一份 Kev 结果（`--kev-offline`）比较平铺和归组两种视图。结果见 `results/2026-11-17_flat_vs_grouped_view.md`：官方 F1 +3.44，严格分数 +4.16，两项都显著。
+`tools/run_kev_flat.sh` 用同一份 Kev 结果（`--kev-offline`）比较平铺和归组两种视图。结果见 `results/flat_vs_grouped_view.md`：官方 F1 +3.44，严格分数 +4.16，两项都显著。
 
 ## 其他作答方式（不依赖宿主）
 
@@ -161,7 +161,7 @@ tools/register_e4.py <输出前缀> <读取侧目录> [--write]                 
 - 答案只追加，按题号断点续跑；`score` 从答案重新计算。同一个条目库 run 不能换写入设置或写入提示词续建。
 - 响应按请求哈希缓存在 run 目录下，同样的请求不再花钱；`--offline` 只用缓存。
 - 开发时看过 conv-50（前 5 个会话的条目库和它的 3 道多跳题），提示词规则也参考了 LightMem 在 LoCoMo 多跳上的错题类别。所以 conv-50 算开发集，其余 9 段对话的结果才是干净的。
-- 百炼额度和服务器上的其他实验共用：建条目库并发 8，并限制每秒最多 1 个请求；短请求（作答）并发 3。
+- 建条目库并发 8，并限制每秒最多 1 个请求；短请求（作答）并发 3。
 - 抽取会死循环：qwen-plus 用接近贪心的采样（温度 0.1、top_p 0.1）加 JSON 模式时，某些片段会把已经覆盖过的轮次反复改写成"X feels…""X values…"之类的记录，一直写到 max_tokens 上限。重试同一请求会得到同样的结果。现在的处理：
   - 每个窗口限定记录条数，单次抽取最多 4000 token；
   - 截断后不丢弃，用 `salvage_partial_json` 取回完整的记录，从最后一条引用新轮次的记录处截掉复述循环，再把之后没覆盖到的轮次单独重抽（最多两层）；

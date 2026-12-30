@@ -24,7 +24,9 @@ LOCOMO = Path("data/locomo10.json")
 
 
 def rel(p: Path) -> str:
-    return str(p.resolve()).replace("/root/wyx-paper-storage/", "").replace(str(PAPER) + "/", "")
+    s = str(p.resolve())
+    root = str(PAPER.resolve()) + "/"
+    return s[len(root):] if s.startswith(root) else s
 
 
 def read_jsonl(p: Path) -> list[dict]:
@@ -64,16 +66,16 @@ def main() -> int:
          "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "judge_model": None, "categories": [1],
          "expected_questions": 282, "metric": "locomo_official_f1", "f1": mean, "f1_pct": round(100 * mean, 2),
          "protocol_id": "fullctx_lightmemprompt_locomo_multihop_qwenplus_official_f1_v1",
-         "host_prompts_run": "lightmem_locomo_qwenplus_multihop_prompts_20261112_165310",
+         "host_prompts_run": "lightmem_locomo_qwenplus_multihop_prompts",
          "api_tokens": dict(usage), "rate_limit_events": rate_limits, "registered_at": now,
          "verification": {"checks": ["282 unique keys = LoCoMo category-1 keys",
                                      "official F1 recomputed per question = stored scores"], "passed": True}},
         {"run_id": comp.name, "kind": "comparison", "status": "complete", "include_in_comparison": False,
-         "path": rel(comp), "method": "Paired official-F1 comparison: LightMem saved / rerun / full context / + ledger v0",
+         "path": rel(comp), "method": "Paired official-F1 comparison: LightMem saved / rerun / full context / + memvenus v0",
          "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "categories": [1], "metric": "locomo_official_f1",
          "sources": (comp / "sources.txt").read_text(encoding="utf-8").splitlines(),
          "report": (comp / "compare_vs_lightmem.md").read_text(encoding="utf-8") + "\n" +
-                   (comp / "compare_ledger_vs_fullctx.md").read_text(encoding="utf-8"),
+                   (comp / "compare_memvenus_vs_fullctx.md").read_text(encoding="utf-8"),
          "cost_per_question": (comp / "cost_per_question.md").read_text(encoding="utf-8"), "registered_at": now},
     ]
     if "--write" not in sys.argv:

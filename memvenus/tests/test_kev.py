@@ -204,7 +204,7 @@ class LegacyCacheTest(unittest.TestCase):
     RUN = "fake/kev@1"
 
     def legacy(self, root: Path, states: dict[str, float]) -> dict[str, float]:
-        """A cache written the way runs before 2026-11-17 did: one <key>.json per request."""
+        """A cache written the way earlier runs did: one <key>.json per request."""
         out = {}
         for i, (state, p) in enumerate(states.items()):
             body = {"model": "kev-latest", "state": state, "questions": {"q": {"type": "noul", "instructions": "q?"}}}

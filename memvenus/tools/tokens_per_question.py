@@ -1,4 +1,4 @@
-"""Tokens per question by arm: read + answer from each run's own usage ledger (cached calls excluded), plus
+"""Tokens per question by arm: read + answer from each run's own usage log (cached calls excluded), plus
 the build the arm reads, spread over the questions. No API calls.
 
 The question parse is the same request in every arm; it is paid once (in --parse-run) and counted for

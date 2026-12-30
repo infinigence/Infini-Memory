@@ -6,7 +6,7 @@ is re-rendered with the compact view settings from the same selection. Character
 tokens with the ratio measured on the run's own select / answer calls.
 
   python tools/estimate_compact.py --config CFG --build <build-dir> \
-      --memvenus-run <v0 ledger answer dir> --plain-run <v0 plain-facts answer dir> [--out estimate.md]
+      --memvenus-run <v0 memvenus answer dir> --plain-run <v0 plain-facts answer dir> [--out estimate.md]
 """
 import argparse
 import json
@@ -22,7 +22,7 @@ from memvenus.evaluate import coverage  # noqa: E402
 from memvenus.locomo import load_locomo  # noqa: E402
 from memvenus.plainfacts import PlainFactReader, load_plain_facts  # noqa: E402
 from memvenus.prompts import SELECT_SYSTEM, SELECT_SYSTEM_COMPACT, fill  # noqa: E402
-from memvenus.reader import (READ_PROFILES, LedgerReader, compact_entity_line, compact_record_line,  # noqa: E402
+from memvenus.reader import (READ_PROFILES, MemVenusReader, compact_entity_line, compact_record_line,  # noqa: E402
                               entity_line, numbered_batch, record_line)
 from memvenus.store import EntryStore  # noqa: E402
 
@@ -30,7 +30,7 @@ V0, COMPACT = READ_PROFILES["v0"], READ_PROFILES["compact"]
 QUOTE_VARIANTS = [(2, 0), (2, 1), (3, 0), (3, 1)]  # (quotes per "yes" entry, per "maybe" entry), compact view
 
 
-def select_chars(reader: LedgerReader, question: str, parsed: dict, lines: list[tuple[str, str]],
+def select_chars(reader: MemVenusReader, question: str, parsed: dict, lines: list[tuple[str, str]],
                  compact: bool) -> tuple[int, int]:
     """(prompt characters, calls) of the selection step, as the reader would send it."""
     extra = [f"Question type: {parsed['qtype']}" + (f", counting {parsed['count_unit']}" if parsed["count_unit"] else "")]
@@ -76,19 +76,19 @@ def main() -> int:
     convs = {c.sample_id: c for c in load_locomo(cfg["locomo"])}
     qa = {q.key: q for c in convs.values() for q in c.qa}
     build = Path(args.build)
-    ledgers = {s: EntryStore.load(build / "ledgers" / s / "ops.jsonl", s) for s in convs}
+    stores = {s: EntryStore.load(build / "store" / s / "ops.jsonl", s) for s in convs}
     facts = {s: load_plain_facts(build, c) for s, c in convs.items()}
     report = []
-    for arm, run in (("ledger", Path(args.ledger_run)), ("plainfacts", Path(args.plain_run))):
+    for arm, run in (("memvenus", Path(args.memvenus_run)), ("plainfacts", Path(args.plain_run))):
         rows = read_jsonl(run / f"answers.lightmem_{arm}.jsonl")
         usage = usage_by_question(run)
         t = Counter()
         for row in rows:
             tr, conv = row["memvenus"], convs[row["sample_id"]]
             q, parsed = row["question"], tr["parsed"]
-            if arm == "ledger":
-                v0 = LedgerReader(None, conv, ledgers[row["sample_id"]], **V0)
-                cp = LedgerReader(None, conv, ledgers[row["sample_id"]], **COMPACT)
+            if arm == "memvenus":
+                v0 = MemVenusReader(None, conv, stores[row["sample_id"]], **V0)
+                cp = MemVenusReader(None, conv, stores[row["sample_id"]], **COMPACT)
                 ents, recs = v0.scope(parsed)
                 old_lines = [(e["id"], entity_line(e)) for e in ents] + [(r["id"], record_line(r)) for r in recs]
                 new_lines = [(e["id"], compact_entity_line(e)) for e in ents] + [(r["id"], compact_record_line(r)) for r in recs]

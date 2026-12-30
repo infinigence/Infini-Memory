@@ -27,10 +27,10 @@ from memvenus.cli import _bootstrap_ci  # noqa: E402
 from memvenus.evaluate import JUDGE_PROMPT_SHA256, judge_answer  # noqa: E402
 from memvenus.llm import ChatClient, EndpointConfig  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-E1_JUDGE = ABL / "ledgerv0_locomo_qwenplus_e1judge_gpt55_20261118"
-CONFIG = PAPER / "configs/private/ledger_v0_locomo_judge_gpt55.toml"
-PROTOCOL = "ledgerv0_memr3_lightmem_locomo_cat1234_qwenplus_gpt55_judge_v1"
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+E1_JUDGE = ABL / "memvenus_v0_locomo_qwenplus_e1judge_gpt55"
+CONFIG = PAPER / "configs/private/memvenus_v0_locomo_judge_gpt55.toml"
+PROTOCOL = "memvenus_v0_memr3_lightmem_locomo_cat1234_qwenplus_gpt55_judge_v1"
 TAGS = ("lightmem_saved", "component", "memr3_lightmem", "memr3_lightmem_short")
 LABEL = {"lightmem_saved": "LightMem", "component": "LightMem + component", "memr3_lightmem": "MemR3 (as released)",
          "memr3_lightmem_short": "MemR3 (length rule)"}

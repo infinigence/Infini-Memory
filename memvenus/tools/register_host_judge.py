@@ -1,7 +1,7 @@
 """gpt-5.5 judge of a host alone vs the host + component: summary by category and registration in
 experiments/index.json (idempotent). No API calls.
 
-  python tools/register_host_judge.py <judge-run> <compare-dir> --base rag --tag rag_ledger \
+  python tools/register_host_judge.py <judge-run> <compare-dir> --base rag --tag rag_memvenus \
       --plan-id B3 --protocol <id> --method "<one line>" [--write]
 
 <judge-run>    run.py judge over answers.<base>.jsonl and answers.<tag>.jsonl (copies of the comparison's)
@@ -31,7 +31,7 @@ from memvenus.cli import _bootstrap_ci  # noqa: E402
 from memvenus.evaluate import JUDGE_PROMPT_SHA256, judge_answer  # noqa: E402
 from memvenus.llm import ChatClient, EndpointConfig  # noqa: E402
 
-CONFIG = PAPER / "configs/private/ledger_v0_locomo_judge_gpt55.toml"
+CONFIG = PAPER / "configs/private/memvenus_v0_locomo_judge_gpt55.toml"
 NAMES = {1: "multi-hop", 2: "temporal", 3: "open-domain", 4: "single-hop"}
 
 

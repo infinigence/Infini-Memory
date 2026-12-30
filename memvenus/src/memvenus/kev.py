@@ -7,7 +7,7 @@ is logged with the server's input tokens and model time (in its own file, next t
 
 The cache is one file per cache directory, one line {"k": key, "p": P(yes)} per request (a LoCoMo run asks
 about a million questions; one file per request took ~4 KB each). The full request and response are kept for the
-first SAMPLE_LIMIT requests only. Caches of runs before 2026-11-17 (one <key>.json per request) are still read,
+first SAMPLE_LIMIT requests only. Caches of earlier runs (one <key>.json per request) are still read,
 and compact_legacy_cache converts them.
 """
 from __future__ import annotations
@@ -166,7 +166,7 @@ class KevClient:
 
 
 def compact_legacy_cache(src: str | Path, dst: str | Path, sample_limit: int = SAMPLE_LIMIT) -> dict:
-    """Convert a one-file-per-request cache (src/<2 hex>/<key>.json, runs before 2026-11-17) into dst/CACHE_FILE,
+    """Convert a one-file-per-request cache (src/<2 hex>/<key>.json, earlier runs) into dst/CACHE_FILE,
     keys and probabilities unchanged, plus the full records of the sample_limit oldest requests as dst/SAMPLE_FILE.
     Every file's key is recomputed from its stored run and request. src is only read."""
     src, dst = Path(src), Path(dst)

@@ -39,19 +39,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from memvenus.locomo import load_locomo  # noqa: E402
 from memvenus.prompts import SELECT_SYSTEM_COMPACT, fill  # noqa: E402
-from memvenus.reader import (READ_PROFILES, TOLD, LedgerReader, approx_tokens, compact_entity_line,  # noqa: E402
+from memvenus.reader import (READ_PROFILES, TOLD, MemVenusReader, approx_tokens, compact_entity_line,  # noqa: E402
                               compact_record_line, numbered_batch)
 from memvenus.store import EntryStore  # noqa: E402
 from memvenus.text import LexicalIndex, tokens  # noqa: E402
 
 LOCOMO = "data/locomo10.json"
 ABL = Path("experiments/ablations/memvenus/locomo/qwen-plus-2025-12-01")
-RUN = ABL / "ledgerv0_locomo_qwenplus_compactfull_20261116_ledger"
-BUILD = ABL / "ledgerv0_locomo_qwenplus_compactbuild_20261113_084959"
+RUN = ABL / "memvenus_v0_locomo_qwenplus_compactfull_memvenus"
+BUILD = ABL / "memvenus_v0_locomo_qwenplus_compactbuild"
 VARIANTS = ("A1", "A2", "B")
 FRACS = (0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50, 0.70, 1.00)
 THRESHOLDS = (0.005, 0.01, 0.02, 0.05, 0.10, 0.20, 0.30, 0.50)
-SELECT_TOKENS_MEASURED = 16812  # select prompt tokens per question in RUN (usage ledger, retries included)
+SELECT_TOKENS_MEASURED = 16812  # select prompt tokens per question in RUN (usage log, retries included)
 
 
 def read_jsonl(p: Path) -> list[dict]:
@@ -62,16 +62,16 @@ def read_jsonl(p: Path) -> list[dict]:
 def cmd_pairs(a) -> int:
     convs = {c.sample_id: c for c in load_locomo(LOCOMO)}
     qa = {q.key: q for c in convs.values() for q in c.qa}
-    rows = read_jsonl(RUN / f"answers.lightmem_ledger.jsonl")
+    rows = read_jsonl(RUN / f"answers.lightmem_memvenus.jsonl")
     if a.keys:
         want = set(a.keys.split(","))
         rows = [r for r in rows if r["key"] in want]
-    ledgers = {s: EntryStore.load(BUILD / "ledgers" / s / "ops.jsonl", s) for s in {r["sample_id"] for r in rows}}
+    stores = {s: EntryStore.load(BUILD / "store" / s / "ops.jsonl", s) for s in {r["sample_id"] for r in rows}}
     out, problems = [], []
     for r in rows:
         conv, tr = convs[r["sample_id"]], r["memvenus"]
-        led = ledgers[r["sample_id"]]
-        reader = LedgerReader(None, conv, led, **READ_PROFILES["compact"])
+        led = stores[r["sample_id"]]
+        reader = MemVenusReader(None, conv, led, **READ_PROFILES["compact"])
         parsed = tr["parsed"]
         ents, recs = reader.scope(parsed)
         if (len(ents), len(recs)) != (tr["scope_entities"], tr["scope_records"]):
@@ -233,7 +233,7 @@ def coverage(evidence: list[str], entries: list[dict]) -> float:
     return sum(d in turns for d in evidence) / len(evidence)
 
 
-def select_tokens(q: dict, entries: list[dict], reader: LedgerReader) -> int:
+def select_tokens(q: dict, entries: list[dict], reader: MemVenusReader) -> int:
     """Approximate prompt tokens of the compact selection over these entries (batches as the reader makes them)."""
     if not entries:
         return 0
@@ -264,7 +264,7 @@ def cmd_report(a) -> int:
                     s[key, eid] = prob
             scores[f"{a.label} {v}"] = s
     scores["lexical overlap"] = {(q["key"], e["id"]): e["lex"] for q in qs for e in q["entries"]}
-    reader = LedgerReader(None, None, None, **READ_PROFILES["compact"])
+    reader = MemVenusReader(None, None, None, **READ_PROFILES["compact"])
     evq = [q for q in qs if q["evidence"]]
     out = ["# Kev as a relevance filter before the per-entry selection (LoCoMo multi-hop)", "",
            f"{len(qs)} questions of `{RUN.name}`, {sum(len(q['entries']) for q in qs):,} (question, entry) pairs, "

@@ -1,8 +1,8 @@
-# MemVenus 方案架构（2026-11-17）
+# MemVenus 方案架构
 
 **一句话：** 一个挂在宿主记忆系统旁边的读取侧组件。离线把每段会话抽成带日期的事实条目。答题时先按人和时间圈定范围，再用本地的小判断模型（Kev-0.8B）把范围内的每一条都判断一遍是否相关，最后把相关条目连同原话整理成一段**平铺的笔记视图**，插进宿主的作答提示词。
 
-- **对应的设置（11-17 定下）：**
+- **对应的设置：**
   - 写入：`--write-profile compact`；
   - 读取：`--read-profile compact_kev_flat`，即 Kev-0.8B 逐条判断加平铺视图。
 - **备选：**
@@ -85,7 +85,7 @@
    - Kev 是只输出概率、不生成文字的判断模型（[jaredpalmer/kev](https://github.com/jaredpalmer/kev)，Apache-2.0）。
      - 版本固定在 `jaredpalmer/kev-0.8b@bf75a6a8`（v1.0），底座是 Qwen3.5-0.8B-Base。
      - 用 `python -m kev.serve` 在一张空闲 GPU 上起服务；服务端加载的版本不对时，拒绝运行。
-   - 每条单独问一次（写法是 11-16 在 27 道留出题上试出来的）：
+   - 每条单独问一次（写法在 27 道留出题上试出来的）：
      - 内容："Note from a conversation between A and B, told on <日期>: <句子>"；
      - 问题："Could a complete answer to the question "<题目>" include or rely on this note? What has to be found: <focus>"，有时间限制时再附上时间限制。
    - 按概率取范围内前 12% 的条目（至少 10 条），其中前 35% 记"相关"、其余记"可能"。这两个比例照的是 qwen-plus 平均选中的量（选 12.4%，其中 35% 判"相关"），没有调过。
@@ -96,7 +96,7 @@
      - 分批：每批约 3200 token、最多 150 行，3 个线程并行；平均每题 5.8 次调用，含重问。
      - 输出：`{"yes": [[编号, 标签]], "maybe": [编号], "no": 个数}`。代码核对三者之和等于 N，对不上就重问。
      - 判断标准：按意思判断；人和角色要对上；时间重叠或未知都可入选；拿不准就判"可能"。
-4. **不归组、不计数（11-17 起）。**
+4. **不归组、不计数。**
    - 所有选中的条目原样交给视图，不按标签归项，也不给"Matching items: N"、"Entry count: N"之类的数字。计数交给作答模型自己数。
    - 原因：条目库不对齐，同一件事会有好几条，代码给出的计数常常偏多，反而误导作答。平铺之后计数题从 26.4 升到 36.4（见第 6 节）。
 5. **生成平铺视图（代码）。**
@@ -130,7 +130,7 @@ LoCoMo 多跳，282 题平均，建库摊到每题：
 | 每题费用 | | **¥0.016** | | ¥0.030 |
 
 - 费用按输入 ¥0.8、输出 ¥2 每百万 token 估算。
-- 备选那一列取自 11-16 的归组视图运行。平铺和归组的视图长度相近：Kev 下两者的作答输入是 7.7k 对 7.9k。
+- 备选那一列取自归组视图的那次运行。平铺和归组的视图长度相近：Kev 下两者的作答输入是 7.7k 对 7.9k。
 
 ## 6. 当前效果
 
@@ -142,9 +142,9 @@ LoCoMo 多跳 282 题。官方 F1 是主指标；严格分数是我们自己的�
 | 全文上下文 | 50.57 | 49.44 | 约 ¥0.020 |
 | v0 条目库（带对齐，归组） | 57.50 | 53.13 | ¥0.063 |
 | 平铺事实 v0（qwen-plus 判断，平铺） | 58.22 | 55.95 | ¥0.059 |
-| compact，qwen-plus 判断，归组（11-16） | 56.13 | 50.59 | ¥0.030 |
-| compact，Kev 判断，归组（11-17） | 54.72 | 52.30 | ¥0.016 |
-| **compact，Kev 判断，平铺（11-17，当前架构实测）** | **58.16** | **56.45** | **¥0.016** |
+| compact，qwen-plus 判断，归组 | 56.13 | 50.59 | ¥0.030 |
+| compact，Kev 判断，归组 | 54.72 | 52.30 | ¥0.016 |
+| **compact，Kev 判断，平铺（当前架构实测）** | **58.16** | **56.45** | **¥0.016** |
 | compact，qwen-plus 判断，平铺（备选） | 未测 | 未测 | 约 ¥0.030 |
 
 - **对 LightMem：**官方 F1 +13.79 [+10.30, +17.37]；严格分数 +9.54 [+5.73, +13.43]（对 LightMem 重跑）。
@@ -171,7 +171,7 @@ LoCoMo 多跳 282 题。官方 F1 是主指标；严格分数是我们自己的�
 | 原话 | yes 3 句、maybe 1 句，可重复引用 | yes 2 句、maybe 1 句，每句只引一次 |
 | 插入时的标题 | 条目库视图（写着"计数由列出的条目算出"） | 笔记 |
 
-各套设置都还在代码里，v0 和 compact 设置能逐字复现旧结果（11-17 用新代码离线重放过）。
+各套设置都还在代码里，v0 和 compact 设置能逐字复现旧结果（用新代码离线重放过）。
 
 ## 8. 开关和对照
 
@@ -179,7 +179,7 @@ LoCoMo 多跳 282 题。官方 F1 是主指标；严格分数是我们自己的�
   - `v0`、`compact`：旧结果用的，保留以便复现；
   - **`compact_kev_flat`：当前架构**，Kev 判断、平铺视图；
   - `compact_flat`：备选，qwen-plus 判断、平铺视图；
-  - `compact_kev`：Kev 判断、归组视图，11-17 对照用。
+  - `compact_kev`：Kev 判断、归组视图，对照用。
 - **单项覆盖（`--read-set key=value`）：**`view_format`（v0 / compact / flat）、`selector`（llm / kev）、`kev_url`、`kev_run`、`kev_frac`、`kev_yes_share`、`kev_min`、`verdict_format`、`line_format`、`group_mode`、`batch_size`、`batch_tokens`、`max_view_entries`、`quotes_per_entry`、`quotes_maybe`、`prefilter_k`。
 - **Kev 相关：**
   - `--kev-offline`：只用缓存的 Kev 结果，不需要 Kev 服务；
@@ -193,7 +193,7 @@ LoCoMo 多跳 282 题。官方 F1 是主指标；严格分数是我们自己的�
 
 ## 9. 已知问题（后续工作围绕这些展开）
 
-**已解决：**视图让答案列得太长（11-16 发现）。11-17 改为平铺视图，官方 F1 和严格分数都显著提高。以后每次比较都同时报告官方 F1 和严格分数。
+**已解决：**视图让答案列得太长。改为平铺视图后，官方 F1 和严格分数都显著提高。以后每次比较都同时报告官方 F1 和严格分数。
 
 1. **和已发表工作的区别还没证明。**
    - EMem 已经做了"抽事件 + 读时用模型过滤向量检索的前 30 条"，Chain-of-Note 也逐条判断相关性。
@@ -212,7 +212,7 @@ LoCoMo 多跳 282 题。官方 F1 是主指标；严格分数是我们自己的�
    - 备选（qwen-plus 判断配平铺视图）在 compact 条目库上还没测过。
 5. **效率细节。**
    - 抽取：17% 的窗口会反复改写到上限，这部分占抽取输出的 32%。
-   - Kev 缓存每个请求存一个小文件，一次全量运行约 824 MB。服务器上的实验目录实际在根分区，只剩约 3.8 GB。
+   - Kev 缓存每个请求存一个小文件，一次全量运行约 824 MB。
    - Kev 没装 flash-linear-attention，用的是较慢的参考实现，速度还能提高。
 
 ## 10. 代码、数据和运行
@@ -221,7 +221,7 @@ LoCoMo 多跳 282 题。官方 F1 是主指标；严格分数是我们自己的�
 - **条目库与运行结果：**由 `run.py` 写入 `runs/<run-id>/`（配置里的 `paths.runs_dir`）。
 - **运行命令：**
   - 建库：`run.py build --write-profile compact --run-id <条目库 run>`
-  - 启动 Kev（在空闲 GPU 上）：`CUDA_VISIBLE_DEVICES=<卡号> HF_HOME=$HF_HOME python -m kev.serve --run jaredpalmer/kev-0.8b@bf75a6a8848ea6960ff2ed108d9ed44c2941174f --port <端口> --device cuda`。权重在内存盘，服务器重启后要重新下载；用完记得停掉。
+  - 启动 Kev（在空闲 GPU 上）：`CUDA_VISIBLE_DEVICES=<卡号> HF_HOME=$HF_HOME python -m kev.serve --run jaredpalmer/kev-0.8b@bf75a6a8848ea6960ff2ed108d9ed44c2941174f --port <端口> --device cuda`。权重缓存在 HF_HOME 下，用完记得停掉。
   - 作答（当前架构）：`run.py answer --mode lightmem+memvenus --read-profile compact_kev_flat --read-set kev_url=http://127.0.0.1:<端口> --memvenus-run <条目库 run> --host-context <LightMem 提示词>`
   - 作答（备选，qwen-plus 判断）：同上，换成 `--read-profile compact_flat`，不需要 Kev。
   - 打分：`run.py score`

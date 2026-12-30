@@ -3,10 +3,10 @@ register them in experiments/index.json (idempotent). No API calls.
 
   python tools/register_mem0_host.py <out-prefix> [--write]
 
-<out-prefix>/_ledger          answers.mem0.jsonl, answers.mem0_ledger.jsonl (both arms, one run)
+<out-prefix>/_memvenus          answers.mem0.jsonl, answers.mem0_memvenus.jsonl (both arms, one run)
 <out-prefix>/_compare         official-F1 comparison, two arms
 <out-prefix>/_judge           gpt-5.5 labels of both arms, re-derived offline from the run's response cache
-plus the Mem0 prompt export under runs/components/mem0_locomo_qwenplus_cat1234_prompts_20261118.
+plus the Mem0 prompt export under runs/components/mem0_locomo_qwenplus_cat1234_prompts.
 
 Back up index.json before --write; same locking convention as tools/register_e1.py.
 """
@@ -29,15 +29,15 @@ from memvenus.cli import _bootstrap_ci  # noqa: E402
 from memvenus.evaluate import JUDGE_PROMPT_SHA256, judge_answer  # noqa: E402
 from memvenus.llm import ChatClient, EndpointConfig  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-E1 = ABL / "ledgerv0_locomo_qwenplus_e1cat234_20261117"
-BASE = Path("runs/components/mem0_locomo_qwenplus_cat1234_prompts_20261118")
-BUILD = ABL / "ledgerv0_locomo_qwenplus_compactbuild_20261113_084959"
-CONFIG = PAPER / "configs/private/ledger_v0_locomo_judge_gpt55.toml"
-MEM0_RUN = PAPER / "experiments/baselines/mem0/locomo/qwen-plus-2025-12-01/mem0_oss221_qwenplus_official_f1_multihop_20261112_164707"
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+E1 = ABL / "memvenus_v0_locomo_qwenplus_e1cat234"
+BASE = Path("runs/components/mem0_locomo_qwenplus_cat1234_prompts")
+BUILD = ABL / "memvenus_v0_locomo_qwenplus_compactbuild"
+CONFIG = PAPER / "configs/private/memvenus_v0_locomo_judge_gpt55.toml"
+MEM0_RUN = PAPER / "experiments/baselines/mem0/locomo/qwen-plus-2025-12-01/mem0_oss221_qwenplus_official_f1_multihop"
 NAMES = {1: "multi_hop", 2: "temporal", 3: "open_domain", 4: "single_hop"}
-PROTOCOL = "ledgerv0_mem0host_locomo_cat1234_qwenplus_f1_gpt55_judge_v1"
-TAGS = ("mem0", "mem0_ledger")
+PROTOCOL = "memvenus_v0_mem0host_locomo_cat1234_qwenplus_f1_gpt55_judge_v1"
+TAGS = ("mem0", "mem0_memvenus")
 
 
 def paired(a: dict, b: dict, keys: list[str], na: str, nb: str) -> dict:
@@ -52,8 +52,8 @@ def paired(a: dict, b: dict, keys: list[str], na: str, nb: str) -> dict:
 def main() -> int:
     out = Path(sys.argv[1]).resolve()
     v2 = "--v2" in sys.argv  # the 29 questions re-answered with the LightMem host run's question parse, merged
-    run, cmp, jdg = Path(f"{out}_ledger"), Path(f"{out}_compare"), Path(f"{out}_judge")
-    redo = Path(f"{out}_redo29_ledger")
+    run, cmp, jdg = Path(f"{out}_memvenus"), Path(f"{out}_compare"), Path(f"{out}_judge")
+    redo = Path(f"{out}_redo29_memvenus")
     if v2:
         cmp, jdg = Path(f"{out}_v2_compare"), Path(f"{out}_v2_judge")
     now = datetime.now(timezone.utc).isoformat()
@@ -73,11 +73,11 @@ def main() -> int:
     # --- the two answer arms (v2: the merged answer sets of the comparison directory)
     ans = {t: {r["key"]: r for r in read_jsonl((cmp if v2 else run) / f"answers.{t}.jsonl")} for t in TAGS}
     if v2:
-        redone = {r["key"]: r for r in read_jsonl(redo / "answers.mem0_ledger.jsonl")}
-        first = {r["key"]: r for r in read_jsonl(run / "answers.mem0_ledger.jsonl")}
+        redone = {r["key"]: r for r in read_jsonl(redo / "answers.mem0_memvenus.jsonl")}
+        first = {r["key"]: r for r in read_jsonl(run / "answers.mem0_memvenus.jsonl")}
         need(set(redone) == set((redo / "keys.txt").read_text(encoding="utf-8").strip().split(",")) and len(redone) == 29,
              "redo run: not the 29 listed questions")
-        need(all(ans["mem0_ledger"][k] == (redone[k] if k in redone else first[k]) for k in want),
+        need(all(ans["mem0_memvenus"][k] == (redone[k] if k in redone else first[k]) for k in want),
              "v2 answers: not the first run with the 29 redone rows swapped in")
         need(read_jsonl(cmp / "answers.mem0.jsonl") == read_jsonl(run / "answers.mem0.jsonl"),
              "v2 answers.mem0: differs from the first run")
@@ -89,18 +89,18 @@ def main() -> int:
              f"answers.{t}: a host prompt differs from the export")
     need(all(r["prompt_sha256"] == r["host_prompt_sha256"] for r in ans["mem0"].values()),
          "answers.mem0: the prompt differs from the host prompt (nothing should be inserted)")
-    need(all(r["prompt_sha256"] != r["host_prompt_sha256"] for r in ans["mem0_ledger"].values()),
-         "answers.mem0_ledger: a prompt has no view inserted")
+    need(all(r["prompt_sha256"] != r["host_prompt_sha256"] for r in ans["mem0_memvenus"].values()),
+         "answers.mem0_memvenus: a prompt has no view inserted")
     s = json.loads((run / "read_settings.json").read_text(encoding="utf-8"))
-    e1 = json.loads((Path(f"{E1}_ledger") / "read_settings.json").read_text(encoding="utf-8"))
+    e1 = json.loads((Path(f"{E1}_memvenus") / "read_settings.json").read_text(encoding="utf-8"))
     need({k: v for k, v in s.items() if k in e1} == {k: v for k, v in e1.items()}, "read settings differ from E1")
     # views: identical to the LightMem-host run except where the question parse was drawn fresh
     m = {}
-    for p in (ABL / "ledgerv0_locomo_qwenplus_kevflat_20261117_ledger/answers.lightmem_ledger.jsonl",
-              Path(f"{E1}_ledger/answers.lightmem_ledger.jsonl")):
+    for p in (ABL / "memvenus_v0_locomo_qwenplus_kevflat_memvenus/answers.lightmem_memvenus.jsonl",
+              Path(f"{E1}_memvenus/answers.lightmem_memvenus.jsonl")):
         m.update({r["key"]: r for r in read_jsonl(p)})
-    diff = [k for k in want if ans["mem0_ledger"][k]["memvenus"]["view"] != m[k]["memvenus"]["view"]]
-    need(all(ans["mem0_ledger"][k]["memvenus"]["parsed"] != m[k]["memvenus"]["parsed"] for k in diff),
+    diff = [k for k in want if ans["mem0_memvenus"][k]["memvenus"]["view"] != m[k]["memvenus"]["view"]]
+    need(all(ans["mem0_memvenus"][k]["memvenus"]["parsed"] != m[k]["memvenus"]["parsed"] for k in diff),
          "views differ from the LightMem host run while the question parse is the same")
     if v2:
         need(not diff, f"v2: {len(diff)} views still differ from the LightMem host run")
@@ -141,16 +141,16 @@ def main() -> int:
 
     keys = sorted(want)
     held = [k for k in keys if not k.startswith("conv-50#")]
-    by_cat_f1 = {f"{c}_{n}": {"all": paired(f1["mem0"], f1["mem0_ledger"], [k for k in keys if QA[k].category == c], "mem0", "mem0_ledger"),
-                              "held_out": paired(f1["mem0"], f1["mem0_ledger"], [k for k in held if QA[k].category == c], "mem0", "mem0_ledger")}
+    by_cat_f1 = {f"{c}_{n}": {"all": paired(f1["mem0"], f1["mem0_memvenus"], [k for k in keys if QA[k].category == c], "mem0", "mem0_memvenus"),
+                              "held_out": paired(f1["mem0"], f1["mem0_memvenus"], [k for k in held if QA[k].category == c], "mem0", "mem0_memvenus")}
                  for c, n in NAMES.items()}
-    by_cat_j = {f"{c}_{n}": {"all": paired(lab["mem0"], lab["mem0_ledger"], [k for k in keys if QA[k].category == c], "mem0", "mem0_ledger"),
-                             "held_out": paired(lab["mem0"], lab["mem0_ledger"], [k for k in held if QA[k].category == c], "mem0", "mem0_ledger")}
+    by_cat_j = {f"{c}_{n}": {"all": paired(lab["mem0"], lab["mem0_memvenus"], [k for k in keys if QA[k].category == c], "mem0", "mem0_memvenus"),
+                             "held_out": paired(lab["mem0"], lab["mem0_memvenus"], [k for k in held if QA[k].category == c], "mem0", "mem0_memvenus")}
                 for c, n in NAMES.items()}
-    overall = {"f1_all": paired(f1["mem0"], f1["mem0_ledger"], keys, "mem0", "mem0_ledger"),
-               "f1_held_out": paired(f1["mem0"], f1["mem0_ledger"], held, "mem0", "mem0_ledger"),
-               "judge_all": paired(lab["mem0"], lab["mem0_ledger"], keys, "mem0", "mem0_ledger"),
-               "judge_held_out": paired(lab["mem0"], lab["mem0_ledger"], held, "mem0", "mem0_ledger")}
+    overall = {"f1_all": paired(f1["mem0"], f1["mem0_memvenus"], keys, "mem0", "mem0_memvenus"),
+               "f1_held_out": paired(f1["mem0"], f1["mem0_memvenus"], held, "mem0", "mem0_memvenus"),
+               "judge_all": paired(lab["mem0"], lab["mem0_memvenus"], keys, "mem0", "mem0_memvenus"),
+               "judge_held_out": paired(lab["mem0"], lab["mem0_memvenus"], held, "mem0", "mem0_memvenus")}
     usage, jusage = tokens(run), tokens(jdg)
     yuan = (usage["prompt_tokens"] * 0.8 + usage["completion_tokens"] * 2) / 1e6
     entries = [
@@ -182,7 +182,7 @@ def main() -> int:
                             "judge": overall["judge_all"], "judge_held_out": overall["judge_held_out"]},
          "by_category": {"f1": by_cat_f1, "judge": by_cat_j},
          "evidence_coverage": {c: round(sum(v) / len(v), 4) for c in ("write_coverage", "select_coverage", "read_coverage")
-                               for v in [[r["memvenus"][c] for r in ans["mem0_ledger"].values() if r["memvenus"].get(c) is not None]]},
+                               for v in [[r["memvenus"][c] for r in ans["mem0_memvenus"].values() if r["memvenus"].get(c) is not None]]},
          "incremental_api_tokens": usage, "approx_yuan": round(yuan, 2), "judge_run": jdg.name,
          "judge_config": rel(CONFIG), "judge_prompt_sha256": JUDGE_PROMPT_SHA256,
          "judge_models_returned": dict(models), "comparison_run": cmp.name,

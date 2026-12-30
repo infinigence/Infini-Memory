@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# LightMem + alignment ledger on LoCoMo multi-hop: answer, score and compare, in one go.
+# LightMem + alignment memvenus on LoCoMo multi-hop: answer, score and compare, in one go.
 #
-#   ./tools/run_lightmem_memvenus.sh <ledger-run-dir> <answer-run-dir> [--reuse <saved-run-dir>]
+#   ./tools/run_lightmem_memvenus.sh <memvenus-run-dir> <answer-run-dir> [--reuse <saved-run-dir>]
 #
-# <ledger-run-dir>   a finished build run (…/ledgerv0_locomo_qwenplus_build_*)
+# <memvenus-run-dir>   a finished build run (…/memvenus_v0_locomo_qwenplus_build_*)
 # <answer-run-dir>   a run directory; existing answers are resumed, not redone
 # --reuse            answer run that already holds answers.lightmem/.lightmem_saved
 #                    (the prompt hash attached to each row is checked, so stale ones are refused)
@@ -13,8 +13,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-MEMVENUS_RUN=${1:?usage: run_lightmem_memvenus.sh <ledger-run-dir> <answer-run-dir> [--reuse <dir>]}
-ANSWER_RUN=${2:?usage: run_lightmem_memvenus.sh <ledger-run-dir> <answer-run-dir> [--reuse <dir>]}
+MEMVENUS_RUN=${1:?usage: run_lightmem_memvenus.sh <memvenus-run-dir> <answer-run-dir> [--reuse <dir>]}
+ANSWER_RUN=${2:?usage: run_lightmem_memvenus.sh <memvenus-run-dir> <answer-run-dir> [--reuse <dir>]}
 REUSE=""
 if [ "${3:-}" = "--reuse" ]; then REUSE=${4:?--reuse needs a run directory}; fi
 
@@ -23,10 +23,10 @@ export PYTHONDONTWRITEBYTECODE=1
 CFG=${MEMVENUS_CFG:-config.toml}
 COMPONENTS=experiments/components/memvenus/locomo/qwen-plus-2025-12-01
 PROMPTS=${LIGHTMEM_PROMPTS:-$(ls -d "$COMPONENTS"/lightmem_locomo_qwenplus_multihop_prompts_* | tail -1)/lightmem_prompts.jsonl}
-SAVED=${LIGHTMEM_SAVED:-$COMPONENTS/ledgerv0_locomo_qwenplus_lightmemhost_multihop_20261112_172156}
+SAVED=${LIGHTMEM_SAVED:-$COMPONENTS/memvenus_v0_locomo_qwenplus_lightmemhost_multihop}
 WORKERS_ANS=${WORKERS_ANS:-2}
 
-# Every ledger must cover every session of its conversation; a partly built one would make the
+# Every entry store must cover every session of its conversation; a partly built one would make the
 # answer set inconsistent (some questions see more history than others).
 "$PY" - "$MEMVENUS_RUN" <<'EOF'
 import sys
@@ -37,12 +37,12 @@ run = Path(sys.argv[1])
 bad = []
 convs = load_locomo('data/locomo10.json')
 for c in convs:  # every conversation, as recorded by the session_done ops
-    n = sum(1 for op in EntryStore.read_ops(run / 'ledgers' / c.sample_id / 'ops.jsonl')[0] if op.get('op') == 'session_done')
+    n = sum(1 for op in EntryStore.read_ops(run / 'store' / c.sample_id / 'ops.jsonl')[0] if op.get('op') == 'session_done')
     if n != len(c.sessions):
         bad.append(f"{c.sample_id} {n}/{len(c.sessions)}")
 if bad:
-    sys.exit("incomplete ledgers: " + ", ".join(bad))
-print("ledgers complete for", len(convs), "conversations")
+    sys.exit("incomplete stores: " + ", ".join(bad))
+print("stores complete for", len(convs), "conversations")
 EOF
 
 mkdir -p "$ANSWER_RUN"
@@ -53,7 +53,7 @@ for tag in lightmem lightmem_saved; do
 done
 
 RUN=(--config "$CFG" --runs-dir "$(dirname "$ANSWER_RUN")" --run-id "$(basename "$ANSWER_RUN")")
-echo "== answers: LightMem + ledger view"
+echo "== answers: LightMem + memvenus view"
 "$PY" run.py answer "${RUN[@]}" --mode lightmem+memvenus \
   --memvenus-root "$(dirname "$MEMVENUS_RUN")" --memvenus-run "$(basename "$MEMVENUS_RUN")" \
   --host-context "$PROMPTS" --categories 1 --workers "$WORKERS_ANS"
@@ -63,5 +63,5 @@ echo "== official LoCoMo F1"
 
 echo "== paired comparison (conv-50 was used during development)"
 "$PY" run.py compare "${RUN[@]}" \
-  --tags lightmem_saved,lightmem,lightmem_ledger --dev-samples conv-50 \
+  --tags lightmem_saved,lightmem,lightmem_memvenus --dev-samples conv-50 \
   --out "$ANSWER_RUN/compare.md"

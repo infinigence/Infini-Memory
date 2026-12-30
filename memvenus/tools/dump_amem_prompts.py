@@ -1,11 +1,11 @@
 """A-MEM as a host: rebuild its answer prompts for LoCoMo categories 1-4 from the frozen A-MEM run.
 
 Run with A-MEM's own environment, e.g.
-  /root/wyx-paper-storage/tools/envs/amem/bin/python tools/dump_amem_prompts.py <amem-run-dir> <new-out-dir> \
+  python tools/dump_amem_prompts.py <amem-run-dir> <new-out-dir> \
       --categories 1 --offline --gpu 7          # first: the 282 multi-hop prompts, no API call possible
   ... --categories 1,2,3,4 --gpu 7               # then: all, with A-MEM's query rewrite for the new questions
 
-The frozen run (amem_locomo_qwenplus_top60_full_20261112_111021) built one A-MEM memory per conversation and answered
+The frozen run (amem_locomo_qwenplus_top60_full) built one A-MEM memory per conversation and answered
 the 282 multi-hop questions. Its code is reused unchanged (the adapter, runtime and evaluation modules under
 A-Mem-adapter, the pinned A-MEM repository; every file is checked against the run's manifest). Per conversation the
 saved memory (checkpoint, with its embeddings) is copied to scratch and loaded, and for each question A-MEM retrieves as
@@ -33,7 +33,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-ADAPTER = Path("/root/wyx-paper-storage/code/A-Mem-adapter")
+ADAPTER = Path(os.environ.get("AMEM_ADAPTER", "A-Mem-adapter"))
 NEW_OP_OFFSET = 10000
 
 

@@ -4,7 +4,7 @@ experiments/index.json (idempotent). No API calls.
   python tools/register_rag_host.py <prompts-dir> <out-prefix> [--write]
 
 <prompts-dir>         tools/build_rag_prompts.py output (rag_prompts.jsonl, rankings.jsonl, k_grid.json, summary.json)
-<out-prefix>_ledger   answers.rag.jsonl, answers.rag_ledger.jsonl (both arms, one run; cache seeded from the method)
+<out-prefix>_memvenus   answers.rag.jsonl, answers.rag_memvenus.jsonl (both arms, one run; cache seeded from the method)
 <out-prefix>_compare  official-F1 comparison of the two arms (tools/run_rag_host.sh compare, host_report.md)
 Back up index.json before --write; same locking convention as tools/register_e1.py.
 """
@@ -25,21 +25,21 @@ from register_mem0_host import paired  # noqa: E402
 
 from memvenus import locomo_f1  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-E1 = ABL / "ledgerv0_locomo_qwenplus_e1cat234_20261117"
-KEVFLAT = ABL / "ledgerv0_locomo_qwenplus_kevflat_20261117_ledger"
-BUILD = ABL / "ledgerv0_locomo_qwenplus_compactbuild_20261113_084959"
-LM60 = PAPER / ("experiments/components/ledger_v0/locomo/qwen-plus-2025-12-01/"
-                "lightmem_locomo_qwenplus_cat1234_prompts_20261117_083309/lightmem_prompts.jsonl")
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+E1 = ABL / "memvenus_v0_locomo_qwenplus_e1cat234"
+KEVFLAT = ABL / "memvenus_v0_locomo_qwenplus_kevflat_memvenus"
+BUILD = ABL / "memvenus_v0_locomo_qwenplus_compactbuild"
+LM60 = PAPER / ("experiments/components/memvenus_v0/locomo/qwen-plus-2025-12-01/"
+                "lightmem_locomo_qwenplus_cat1234_prompts/lightmem_prompts.jsonl")
 NAMES = {1: "multi_hop", 2: "temporal", 3: "open_domain", 4: "single_hop"}
-PROTOCOL = "ledgerv0_raghost_locomo_cat1234_qwenplus_official_f1_v1"
-TAGS = ("rag", "rag_ledger")
+PROTOCOL = "memvenus_v0_raghost_locomo_cat1234_qwenplus_official_f1_v1"
+TAGS = ("rag", "rag_memvenus")
 MEM, QUE = "Memories for user ", "\n\nQuestion: "
 
 
 def main() -> int:
     pdir, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
-    run, cmp = Path(f"{out}_ledger"), Path(f"{out}_compare")
+    run, cmp = Path(f"{out}_memvenus"), Path(f"{out}_compare")
     now = datetime.now(timezone.utc).isoformat()
     problems: list[str] = []
 
@@ -73,18 +73,18 @@ def main() -> int:
              f"answers.{t}: a host prompt differs from the export")
     need(all(r["prompt_sha256"] == r["host_prompt_sha256"] for r in ans["rag"].values()),
          "answers.rag: something was inserted into the host prompt")
-    need(all(r["prompt_sha256"] != r["host_prompt_sha256"] for r in ans["rag_ledger"].values()),
-         "answers.rag_ledger: a prompt has no notes inserted")
+    need(all(r["prompt_sha256"] != r["host_prompt_sha256"] for r in ans["rag_memvenus"].values()),
+         "answers.rag_memvenus: a prompt has no notes inserted")
     s = json.loads((run / "read_settings.json").read_text(encoding="utf-8"))
-    e1 = json.loads((Path(f"{E1}_ledger") / "read_settings.json").read_text(encoding="utf-8"))
+    e1 = json.loads((Path(f"{E1}_memvenus") / "read_settings.json").read_text(encoding="utf-8"))
     need({x: v for x, v in s.items() if x in e1} == e1, "read settings differ from the LightMem host run (E1)")
     method = {}
-    for p in (KEVFLAT / "answers.lightmem_ledger.jsonl", Path(f"{E1}_ledger/answers.lightmem_ledger.jsonl")):
+    for p in (KEVFLAT / "answers.lightmem_memvenus.jsonl", Path(f"{E1}_memvenus/answers.lightmem_memvenus.jsonl")):
         method.update({r["key"]: r for r in read_jsonl(p)})
     picks = lambda r: [(x["id"], x["verdict"]) for x in r["memvenus"]["selected"]]  # noqa: E731
-    same = sum(ans["rag_ledger"][key]["memvenus"]["view"] == method[key]["memvenus"]["view"] for key in want)
+    same = sum(ans["rag_memvenus"][key]["memvenus"]["view"] == method[key]["memvenus"]["view"] for key in want)
     need(same == len(want), f"inserted notes identical to the LightMem host run for only {same} of {len(want)} questions")
-    pick_diff = sorted(key for key in want if picks(ans["rag_ledger"][key]) != picks(method[key]))
+    pick_diff = sorted(key for key in want if picks(ans["rag_memvenus"][key]) != picks(method[key]))
     # a selection may differ only at the cut-off, between entries that did not reach the view: E1 scored a few Kev
     # requests twice live (3rd-4th decimal apart) and the merged cache keeps the later value
     need(len(pick_diff) <= 5, f"selections differ from the LightMem host run for {len(pick_diff)} questions")
@@ -109,10 +109,10 @@ def main() -> int:
     need("PROBLEMS" not in report, "host_report.md reports problems")
     keys = sorted(want)
     held = [x for x in keys if not x.startswith("conv-50#")]
-    overall = {"all": paired(f1["rag"], f1["rag_ledger"], keys, "rag", "rag_ledger"),
-               "held_out": paired(f1["rag"], f1["rag_ledger"], held, "rag", "rag_ledger")}
-    by_cat = {n: {"all": paired(f1["rag"], f1["rag_ledger"], [x for x in keys if QA[x].category == c], "rag", "rag_ledger"),
-                  "held_out": paired(f1["rag"], f1["rag_ledger"], [x for x in held if QA[x].category == c], "rag", "rag_ledger")}
+    overall = {"all": paired(f1["rag"], f1["rag_memvenus"], keys, "rag", "rag_memvenus"),
+               "held_out": paired(f1["rag"], f1["rag_memvenus"], held, "rag", "rag_memvenus")}
+    by_cat = {n: {"all": paired(f1["rag"], f1["rag_memvenus"], [x for x in keys if QA[x].category == c], "rag", "rag_memvenus"),
+                  "held_out": paired(f1["rag"], f1["rag_memvenus"], [x for x in held if QA[x].category == c], "rag", "rag_memvenus")}
               for c, n in NAMES.items()}
     usage = tokens(run)
     yuan = round((usage["prompt_tokens"] * 0.8 + usage["completion_tokens"] * 2) / 1e6, 2)

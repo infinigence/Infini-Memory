@@ -1,4 +1,4 @@
-"""Rebuild LightMem's frozen answer prompts without any API call (for the ledger plug-in experiment).
+"""Rebuild LightMem's frozen answer prompts without any API call (for the memvenus plug-in experiment).
 
 For every question of the chosen categories this re-runs LightMem's own combined retrieval over the
 run's post-update Qdrant memories and builds the prompt with LightMem's own

@@ -227,7 +227,7 @@ class EvaluateTest(unittest.TestCase):
 class OfficialF1Test(unittest.TestCase):
     def test_known_values(self):
         from memvenus.locomo_f1 import f1_score, normalize_answer, official_score
-        # value stored for conv-26#3 in lightmem_locomo_official_f1_20261112_162301/multihop_results.json
+        # value stored for conv-26#3 in lightmem_locomo_official_f1/multihop_results.json
         self.assertAlmostEqual(official_score("Adoption agencies and mental health counseling", "Adoption agencies", 1),
                                0.5714285714285715, places=12)
         self.assertEqual(normalize_answer("The cat, and a Dog!"), "cat dog")

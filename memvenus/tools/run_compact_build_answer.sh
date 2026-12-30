@@ -3,21 +3,21 @@
 # reader, then a paired comparison with the v0 arms and the step-1 arms (compact reader on the v0 build), and
 # tokens per question including the build, spread over the 282 questions.
 #
-#   ./tools/run_compact_build_answer.sh <compact-build-dir> <v0-build-dir> <v0-ledger-answer-dir> \
+#   ./tools/run_compact_build_answer.sh <compact-build-dir> <v0-build-dir> <v0-memvenus-answer-dir> \
 #       <step1-prefix> <out-prefix> [arms] [--keys k1,k2]
 #
-# <step1-prefix>  the <out-prefix> given to run_compact_read.sh (its _ledger, _plainfacts and _compare runs)
-# arms            comma-separated, from ledger,plainfacts (default: ledger)
+# <step1-prefix>  the <out-prefix> given to run_compact_read.sh (its _memvenus, _plainfacts and _compare runs)
+# arms            comma-separated, from memvenus,plainfacts (default: memvenus)
 # Writes <out-prefix>_<arm> answer runs (resumed, never redone) and, without --keys, <out-prefix>_compare.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 BUILD=${1:?usage: see the header}
 V0_BUILD=${2:?missing <v0-build-dir>}
-V0_LEDGER=${3:?missing <v0-ledger-answer-dir>}
+V0_MEMVENUS=${3:?missing <v0-memvenus-answer-dir>}
 STEP1=${4:?missing <step1-prefix>}
 OUT=${5:?missing <out-prefix>}
-ARMS=${6:-ledger}
+ARMS=${6:-memvenus}
 KEYS=""
 if [ "${7:-}" = "--keys" ]; then KEYS=${8:?--keys needs a value}; fi
 
@@ -39,12 +39,12 @@ if (s.get("extract_format"), s.get("align")) != ("compact", False):
     sys.exit(f"{build.name} is not a compact build without alignment: {s}")
 convs = load_locomo('data/locomo10.json')
 bad = [c.sample_id for c in convs
-       if sum(1 for op in EntryStore.read_ops(build / 'ledgers' / c.sample_id / 'ops.jsonl')[0] if op.get('op') == 'session_done')
+       if sum(1 for op in EntryStore.read_ops(build / 'store' / c.sample_id / 'ops.jsonl')[0] if op.get('op') == 'session_done')
        != len(c.sessions)]
 missing = [f"{c.sample_id}#{x.index}" for c in convs for x in c.sessions
-           if not (build / 'ledgers' / c.sample_id / 'sessions' / f'session_{x.index:02d}.json').exists()]
+           if not (build / 'store' / c.sample_id / 'sessions' / f'session_{x.index:02d}.json').exists()]
 if bad or missing:
-    sys.exit(f"incomplete build: ledgers {bad}, audits {missing[:5]}")
+    sys.exit(f"incomplete build: stores {bad}, audits {missing[:5]}")
 print(f"{build.name}: complete, {s}")
 EOF
 
@@ -52,7 +52,7 @@ IFS=',' read -r -a ARM_LIST <<< "$ARMS"
 for arm in "${ARM_LIST[@]}"; do
   RUN="${OUT}_$arm"
   mkdir -p "$RUN"
-  "$PY" - "$V0_LEDGER" "$RUN" <<'EOF'
+  "$PY" - "$V0_MEMVENUS" "$RUN" <<'EOF'
 import json, shutil, sys
 from pathlib import Path
 src, dst = map(Path, sys.argv[1:3])
@@ -87,7 +87,7 @@ copy() {  # copy <src> <tag>; refuse partial answer sets
   cp "$src" "$CMP/answers.$tag.jsonl"
   echo "$tag $(sha256sum "$src" | cut -d' ' -f1) $src" >> "$CMP/sources.txt"
 }
-for tag in lightmem_saved lightmem ledger_v0 plainfacts_v0 ledger_compact plainfacts_compact; do
+for tag in lightmem_saved lightmem memvenus_v0 plainfacts_v0 memvenus_compact plainfacts_compact; do
   copy "${STEP1}_compare/answers.$tag.jsonl" "$tag"
 done
 TAGS=""
@@ -100,22 +100,22 @@ cp CODE_SHA256SUMS.txt "$CMP/"
 R=(--config "$CFG" --runs-dir "$(dirname "$CMP")" --run-id "$(basename "$CMP")")
 "$PY" run.py score "${R[@]}"
 for arm in "${ARM_LIST[@]}"; do
-  for ref in ledger_v0 plainfacts_v0 "${arm}_compact"; do
+  for ref in memvenus_v0 plainfacts_v0 "${arm}_compact"; do
     "$PY" run.py compare "${R[@]}" --tags "$ref,${arm}_compactbuild" --dev-samples conv-50 \
       --out "$CMP/compare_${arm}_compactbuild_vs_$ref.md" > /dev/null
   done
 done
-"$PY" run.py compare "${R[@]}" --tags "lightmem_saved,lightmem,ledger_v0,plainfacts_v0,ledger_compact,plainfacts_compact$TAGS" \
+"$PY" run.py compare "${R[@]}" --tags "lightmem_saved,lightmem,memvenus_v0,plainfacts_v0,memvenus_compact,plainfacts_compact$TAGS" \
   --dev-samples conv-50 --out "$CMP/compare_all.md" > /dev/null
 
 # tokens per question, including the build each arm reads (see tools/tokens_per_question.py)
 V0_PLAIN=$(dirname "$(awk '$1 == "plainfacts_v0" {print $3}' "${STEP1}_compare/sources.txt")")
-SPEC=(--arm "ledger v0|$V0_LEDGER|lightmem+memvenus|$V0_BUILD"
+SPEC=(--arm "memvenus v0|$V0_MEMVENUS|lightmem+memvenus|$V0_BUILD"
       --arm "plain facts v0|$V0_PLAIN|lightmem+plainfacts|$V0_BUILD"
-      --arm "ledger, compact read|${STEP1}_ledger|lightmem+memvenus|$V0_BUILD"
+      --arm "memvenus, compact read|${STEP1}_memvenus|lightmem+memvenus|$V0_BUILD"
       --arm "plain facts, compact read|${STEP1}_plainfacts|lightmem+plainfacts|$V0_BUILD")
 for arm in "${ARM_LIST[@]}"; do
   SPEC+=(--arm "$arm, compact read + compact build|${OUT}_$arm|lightmem+$arm|$BUILD")
 done
-"$PY" tools/tokens_per_question.py --out "$CMP/tokens_per_question.md" --parse-run "$V0_LEDGER" "${SPEC[@]}"
+"$PY" tools/tokens_per_question.py --out "$CMP/tokens_per_question.md" --parse-run "$V0_MEMVENUS" "${SPEC[@]}"
 echo "== written to $CMP"

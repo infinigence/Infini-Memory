@@ -3,7 +3,7 @@
   python tools/e4_report.py coverage <out-prefix> <method-answers.jsonl> [--arms scope,sim30,sim90]
   python tools/e4_report.py answers <compare-dir> [--arms component,sim30,sim90]
 
-coverage: from the read-side runs (<out-prefix>_<arm>_ledger/views.lightmem_memvenus.jsonl, or name=<run-dir> in
+coverage: from the read-side runs (<out-prefix>_<arm>_memvenus/views.lightmem_memvenus.jsonl, or name=<run-dir> in
 --arms), by category: the share of
 gold evidence turns behind the candidates, the selected entries and the view; entries selected; view length; the
 overlap of each arm's selection with the scope arm's; and whether the scope arm reproduces the method's selection.
@@ -42,7 +42,7 @@ def subsets(keys: list[str], cat: dict[str, int]):
 
 
 def coverage(args) -> None:
-    dirs = dict(a.split("=", 1) if "=" in a else (a, f"{args.prefix}_{a}_ledger") for a in args.arms.split(","))
+    dirs = dict(a.split("=", 1) if "=" in a else (a, f"{args.prefix}_{a}_memvenus") for a in args.arms.split(","))
     arms = list(dirs)
     views = {a: read(Path(d) / "views.lightmem_memvenus.jsonl") for a, d in dirs.items()}
     method = read(Path(args.method))
@@ -99,7 +99,7 @@ def answers(args) -> None:
     f1 = lambda t, k: sc[t][k]["f1"]  # noqa: E731
     st = lambda t, k: strict[t][k]  # noqa: E731
     out = [f"# E4: official F1, method (component: candidates by people and time) vs retrieve-then-filter "
-           f"(sim<k>: the k ledger entries closest by bge-m3), {len(keys)} questions", ""]
+           f"(sim<k>: the k memvenus entries closest by bge-m3), {len(keys)} questions", ""]
     for title, pool in (("all", keys), ("held-out (excl. conv-50)", [k for k in keys if not k.startswith("conv-50#")])):
         out += [f"## {title}", "", "| subset | n | " + " | ".join(["lightmem_saved", *arms]) + " | "
                 + " | ".join(f"{a} - component [95% CI]" for a in arms if a != "component") + " |",
@@ -121,7 +121,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("coverage")
     c.add_argument("prefix")
-    c.add_argument("method", help="the method's answers for these questions (with ledger traces)")
+    c.add_argument("method", help="the method's answers for these questions (with memvenus traces)")
     c.add_argument("--arms", default="scope,sim30,sim90")
     a = sub.add_parser("answers")
     a.add_argument("compare")

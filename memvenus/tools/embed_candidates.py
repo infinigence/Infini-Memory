@@ -1,6 +1,6 @@
-"""Rank every ledger entry by embedding similarity to each question, for the retrieve-then-filter control (E4).
+"""Rank every memvenus entry by embedding similarity to each question, for the retrieve-then-filter control (E4).
 
-No API calls; one GPU. For each conversation the compact lines of all its ledger entries (without the "[told
+No API calls; one GPU. For each conversation the compact lines of all its memvenus entries (without the "[told
 date]" prefix, i.e. the text Kev reads) and each question are embedded with bge-m3 (dense, normalized) and the
 entries ranked by cosine similarity. The reader takes the top cand_k of each list:
 --read-set candidates=similarity --read-set cand_k=K --read-set cand_file=<out>/candidates.jsonl.
@@ -10,7 +10,7 @@ Run with an environment that has sentence-transformers, e.g.
       --model BAAI/bge-m3 --categories 1,2,3,4 --gpu 7
 
 Writes candidates.jsonl ({key, sample_id, question, ranked, scores}, the top --top entries) and summary.json
-(model files, ledger hashes, settings, and how many gold evidence turns the top k entries cover).
+(model files, memvenus hashes, settings, and how many gold evidence turns the top k entries cover).
 """
 import argparse
 import hashlib
@@ -38,7 +38,7 @@ def sha256(path: Path) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("build", help="ledger build run (ledgers/<sample>/ops.jsonl)")
+    ap.add_argument("build", help="memvenus build run (stores/<sample>/ops.jsonl)")
     ap.add_argument("out", help="new, empty output directory")
     ap.add_argument("--model", default="BAAI/bge-m3")
     ap.add_argument("--locomo", default="data/locomo10.json")
@@ -75,7 +75,7 @@ def main() -> int:
     rows, per_sample, cov = [], {}, {k: [] for k in ks}
     t0 = time.time()
     for conv in load_locomo(args.locomo):
-        ops = build / "ledgers" / conv.sample_id / "ops.jsonl"
+        ops = build / "store" / conv.sample_id / "ops.jsonl"
         led = EntryStore.load(ops, conv.sample_id)
         lines = ([(e["id"], compact_entity_line(e)) for e in led.entities.values()]
                  + [(r["id"], compact_record_line(r)) for r in led.records.values()])

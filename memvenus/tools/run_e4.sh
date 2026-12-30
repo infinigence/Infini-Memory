@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # E4, the retrieve-then-filter control on LoCoMo. Same Kev selector, selection budget, flat view and LightMem
 # prompts as the method (compact_kev_flat); only the candidates the selector judges differ: the k entries of the
-# whole ledger closest to the question by bge-m3 (tools/embed_candidates.py) instead of the question's people and
+# whole memvenus closest to the question by bge-m3 (tools/embed_candidates.py) instead of the question's people and
 # time scope. The selection keeps the scope's budget (12% of the scope, at least 10), capped at k.
 #
 #   tools/run_e4.sh views   <cand-dir> <out-prefix> [arm ...]        # read side, categories 1-4, no API call
 #   tools/run_e4.sh answer  <cand-dir> <out-prefix> <categories> [k ...]  # paid: answers of the sim<k> arms
 #   tools/run_e4.sh compare <out-prefix> <categories> [k ...]           # official F1 vs the method and LightMem
 #
-# views: arms (default scope, sim30 and sim90) in <out-prefix>_<arm>_ledger; the question parse responses and the
+# views: arms (default scope, sim30 and sim90) in <out-prefix>_<arm>_memvenus; the question parse responses and the
 #   Kev answers of the method's runs (or KEV_SEED, a probs.jsonl) are copied in (so shared entries get the very same
 #   Kev probability) and Kev is asked for the rest (server on 127.0.0.1:8029); with the default arms, report in
 #   <out-prefix>_views_report.md.
@@ -23,10 +23,10 @@ PY=${PY:-python}
 CFG=${MEMVENUS_CFG:-config.toml}
 A=experiments/ablations/memvenus/locomo/qwen-plus-2025-12-01
 COMPONENTS=experiments/components/memvenus/locomo/qwen-plus-2025-12-01
-BUILD=$A/ledgerv0_locomo_qwenplus_compactbuild_20261113_084959
-KEVSEL=$A/ledgerv0_locomo_qwenplus_kevselect_20261117_ledger
-KEVFLAT=$A/ledgerv0_locomo_qwenplus_kevflat_20261117_ledger
-E1=$A/ledgerv0_locomo_qwenplus_e1cat234_20261117
+BUILD=$A/memvenus_v0_locomo_qwenplus_compactbuild
+KEVSEL=$A/memvenus_v0_locomo_qwenplus_kevselect_memvenus
+KEVFLAT=$A/memvenus_v0_locomo_qwenplus_kevflat_memvenus
+E1=$A/memvenus_v0_locomo_qwenplus_e1cat234
 PROMPTS=${LIGHTMEM_PROMPTS:-$(ls "$COMPONENTS"/lightmem_locomo_qwenplus_cat1234_prompts_*/lightmem_prompts.jsonl | tail -1)}
 WORKERS=${WORKERS:-3}
 export PYTHONDONTWRITEBYTECODE=1
@@ -47,12 +47,12 @@ views)
   ARMS=("$@"); DEFAULT_ARMS=0; [ ${#ARMS[@]} -gt 0 ] || { ARMS=(scope sim30 sim90); DEFAULT_ARMS=1; }
   SEED="${OUT}_kev_seed.jsonl"
   if [ -n "${KEV_SEED:-}" ]; then cp "$KEV_SEED" "$SEED"
-  else [ -f "$SEED" ] || cat "$KEVSEL/cache/kev/probs.jsonl" "${E1}_ledger/cache/kev/probs.jsonl" > "$SEED"; fi
+  else [ -f "$SEED" ] || cat "$KEVSEL/cache/kev/probs.jsonl" "${E1}_memvenus/cache/kev/probs.jsonl" > "$SEED"; fi
   for arm in "${ARMS[@]}"; do
-    RUN="${OUT}_${arm}_ledger"
+    RUN="${OUT}_${arm}_memvenus"
     mkdir -p "$RUN/cache/kev"
     [ -f "$RUN/cache/kev/probs.jsonl" ] || cp "$SEED" "$RUN/cache/kev/probs.jsonl"
-    "$PY" - "$RUN" "$KEVFLAT" "${E1}_ledger" <<'EOF'
+    "$PY" - "$RUN" "$KEVFLAT" "${E1}_memvenus" <<'EOF'
 import json, shutil, sys
 from pathlib import Path
 dst, srcs = Path(sys.argv[1]), [Path(p) for p in sys.argv[2:]]
@@ -79,7 +79,7 @@ EOF
   rm "$SEED"  # = the two caches above, concatenated (or a copy of KEV_SEED)
   [ "$DEFAULT_ARMS" = 1 ] || exit 0
   # the method's traces: multi-hop from the kevflat run, categories 2-4 from E1
-  cat "$KEVFLAT/answers.lightmem_ledger.jsonl" "${E1}_ledger/answers.lightmem_ledger.jsonl" > "${OUT}_method_answers.jsonl"
+  cat "$KEVFLAT/answers.lightmem_memvenus.jsonl" "${E1}_memvenus/answers.lightmem_memvenus.jsonl" > "${OUT}_method_answers.jsonl"
   "$PY" tools/e4_report.py coverage "$OUT" "${OUT}_method_answers.jsonl" | tee "${OUT}_views_report.md"
   rm "${OUT}_method_answers.jsonl"
   ;;
@@ -88,7 +88,7 @@ answer)
   shift 4
   KS=("$@"); [ ${#KS[@]} -gt 0 ] || KS=(30 90)
   for k in "${KS[@]}"; do
-    RUN="${OUT}_sim${k}_ledger"
+    RUN="${OUT}_sim${k}_memvenus"
     [ -f "$RUN/views.lightmem_memvenus.jsonl" ] || { echo "run the views step first ($RUN)"; exit 1; }
     read -ra EXTRA <<< "$(sim "$CAND" "$k")"
     echo "== sim$k: answers, categories $CATS"
@@ -108,7 +108,7 @@ import hashlib, json, sys
 from pathlib import Path
 cmp, cats, e1, out, ks = Path(sys.argv[1]), {int(c) for c in sys.argv[2].split(",")}, Path(sys.argv[3]), sys.argv[4], sys.argv[5:]
 src = {"component": e1 / "answers.component.jsonl", "lightmem_saved": e1 / "answers.lightmem_saved.jsonl"}
-src.update({f"sim{k}": Path(f"{out}_sim{k}_ledger") / "answers.lightmem_memvenus.jsonl" for k in ks})
+src.update({f"sim{k}": Path(f"{out}_sim{k}_memvenus") / "answers.lightmem_memvenus.jsonl" for k in ks})
 keys = None
 with open(cmp / "sources.txt", "w", encoding="utf-8") as f:
     for tag, p in src.items():

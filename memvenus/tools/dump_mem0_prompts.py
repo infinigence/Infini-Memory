@@ -17,7 +17,7 @@ The Mem0 client is configured with a placeholder API key and the SDK's LLM clien
 model fails. The judge prompt is not touched. Nothing inside the run is written.
 
 Run with the Mem0 environment, e.g.
-  /root/wyx-paper-storage/envs/mem0/bin/python tools/dump_mem0_prompts.py RUN_DIR OUT_DIR --categories 1,2,3,4 --gpu 7
+  python tools/dump_mem0_prompts.py RUN_DIR OUT_DIR --categories 1,2,3,4 --gpu 7
 """
 import argparse
 import hashlib
@@ -158,8 +158,8 @@ class _NoModel:
         return fail
 
 
-class _NullLedger:
-    """Stands in for the run's API ledger (used only by create_memory, which we do not use)."""
+class _NullMemVenus:
+    """Stands in for the run's API log (used only by create_memory, which we do not use)."""
 
     def request(self, *a, **k):
         raise RuntimeError("model call attempted while rebuilding prompts")

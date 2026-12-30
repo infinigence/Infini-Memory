@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Token reduction, step 1: the compact reader (--read-profile compact) on an existing v0 build, for both
-# arms (ledger, plain-fact notes), on LoCoMo multi-hop in LightMem's frozen answer prompt. The question
+# arms (memvenus, plain-fact notes), on LoCoMo multi-hop in LightMem's frozen answer prompt. The question
 # parse request is unchanged, so the v0 responses are copied in (free and identical). Then official F1,
 # paired comparisons of each arm against its own v0 answers, and tokens per question by stage.
 #
-#   ./tools/run_compact_read.sh <build-dir> <v0-ledger-answer-dir> <v0-plain-answer-dir> <out-prefix> [--keys k1,k2]
+#   ./tools/run_compact_read.sh <build-dir> <v0-memvenus-answer-dir> <v0-plain-answer-dir> <out-prefix> [--keys k1,k2]
 #
-# Writes <out-prefix>_ledger and <out-prefix>_plainfacts (answer runs; resumed, never redone) and, without
+# Writes <out-prefix>_memvenus and <out-prefix>_plainfacts (answer runs; resumed, never redone) and, without
 # --keys, <out-prefix>_compare (hash-checked copies of every answer set, scores, comparisons, tokens).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-BUILD=${1:?usage: run_compact_read.sh <build-dir> <v0-ledger-answer-dir> <v0-plain-answer-dir> <out-prefix> [--keys ...]}
-V0_LEDGER=${2:?missing <v0-ledger-answer-dir>}
+BUILD=${1:?usage: run_compact_read.sh <build-dir> <v0-memvenus-answer-dir> <v0-plain-answer-dir> <out-prefix> [--keys ...]}
+V0_MEMVENUS=${2:?missing <v0-memvenus-answer-dir>}
 V0_PLAIN=${3:?missing <v0-plain-answer-dir>}
 OUT=${4:?missing <out-prefix>}
 KEYS=""
@@ -25,10 +25,10 @@ PROMPTS=${LIGHTMEM_PROMPTS:-$(ls -d "$COMPONENTS"/lightmem_locomo_qwenplus_multi
 WORKERS_ANS=${WORKERS_ANS:-3}
 export PYTHONDONTWRITEBYTECODE=1
 
-for arm in ledger plainfacts; do
+for arm in memvenus plainfacts; do
   RUN="${OUT}_$arm"
   mkdir -p "$RUN"
-  "$PY" - "$V0_LEDGER" "$RUN" <<'EOF'
+  "$PY" - "$V0_MEMVENUS" "$RUN" <<'EOF'
 import json, shutil, sys
 from pathlib import Path
 src, dst = map(Path, sys.argv[1:3])
@@ -63,31 +63,31 @@ copy() {  # copy <src> <tag>; refuse partial answer sets
   cp "$src" "$CMP/answers.$tag.jsonl"
   echo "$tag $(sha256sum "$src" | cut -d' ' -f1) $src" >> "$CMP/sources.txt"
 }
-copy "$V0_LEDGER/answers.lightmem_saved.jsonl" lightmem_saved
-copy "$V0_LEDGER/answers.lightmem.jsonl" lightmem
-copy "$V0_LEDGER/answers.lightmem_ledger.jsonl" ledger_v0
-copy "${OUT}_ledger/answers.lightmem_memvenus.jsonl" ledger_compact
+copy "$V0_MEMVENUS/answers.lightmem_saved.jsonl" lightmem_saved
+copy "$V0_MEMVENUS/answers.lightmem.jsonl" lightmem
+copy "$V0_MEMVENUS/answers.lightmem_memvenus.jsonl" memvenus_v0
+copy "${OUT}_memvenus/answers.lightmem_memvenus.jsonl" memvenus_compact
 copy "$V0_PLAIN/answers.lightmem_plainfacts.jsonl" plainfacts_v0
 copy "${OUT}_plainfacts/answers.lightmem_plainfacts.jsonl" plainfacts_compact
 cp CODE_SHA256SUMS.txt "$CMP/"
 
 R=(--config "$CFG" --runs-dir "$(dirname "$CMP")" --run-id "$(basename "$CMP")")
 "$PY" run.py score "${R[@]}"
-"$PY" run.py compare "${R[@]}" --tags ledger_v0,ledger_compact --dev-samples conv-50 \
-  --out "$CMP/compare_ledger.md" > /dev/null
+"$PY" run.py compare "${R[@]}" --tags memvenus_v0,memvenus_compact --dev-samples conv-50 \
+  --out "$CMP/compare_memvenus.md" > /dev/null
 "$PY" run.py compare "${R[@]}" --tags plainfacts_v0,plainfacts_compact --dev-samples conv-50 \
   --out "$CMP/compare_plainfacts.md" > /dev/null
-"$PY" run.py compare "${R[@]}" --tags lightmem_saved,lightmem,ledger_v0,ledger_compact,plainfacts_v0,plainfacts_compact \
+"$PY" run.py compare "${R[@]}" --tags lightmem_saved,lightmem,memvenus_v0,memvenus_compact,plainfacts_v0,plainfacts_compact \
   --dev-samples conv-50 --out "$CMP/compare_all.md" > /dev/null
 
-# tokens per question by stage, from each run's own usage ledger (cached calls excluded); the question
-# parse is the same request in every arm and is paid once, in the v0 ledger run, so it is added to all
-"$PY" - "$CMP" "$V0_LEDGER" "$V0_PLAIN" "${OUT}_ledger" "${OUT}_plainfacts" <<'EOF'
+# tokens per question by stage, from each run's own usage log (cached calls excluded); the question
+# parse is the same request in every arm and is paid once, in the v0 memvenus run, so it is added to all
+"$PY" - "$CMP" "$V0_MEMVENUS" "$V0_PLAIN" "${OUT}_memvenus" "${OUT}_plainfacts" <<'EOF'
 import json, sys
 from collections import Counter
 from pathlib import Path
 out, *runs = map(Path, sys.argv[1:])
-names = ["ledger v0", "plain facts v0", "ledger compact", "plain facts compact"]
+names = ["memvenus v0", "plain facts v0", "memvenus compact", "plain facts compact"]
 modes = ["lightmem+memvenus", "lightmem+plainfacts", "lightmem+memvenus", "lightmem+plainfacts"]
 
 

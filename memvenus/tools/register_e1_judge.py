@@ -24,11 +24,11 @@ from memvenus.cli import _bootstrap_ci  # noqa: E402
 from memvenus.evaluate import JUDGE_PROMPT_SHA256, judge_answer  # noqa: E402
 from memvenus.llm import ChatClient, EndpointConfig  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-E1_CMP = ABL / "ledgerv0_locomo_qwenplus_e1cat234_20261117_compare"
-CONFIG = PAPER / "configs/private/ledger_v0_locomo_judge_gpt55.toml"
-LIGHTMEM = "lightmem_qwenplus_512_07_full_20261111_173700"
-PROTOCOL = "ledgerv0_lightmem_locomo_cat1234_gpt55_judge_v1"
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+E1_CMP = ABL / "memvenus_v0_locomo_qwenplus_e1cat234_compare"
+CONFIG = PAPER / "configs/private/memvenus_v0_locomo_judge_gpt55.toml"
+LIGHTMEM = "lightmem_qwenplus_512_07_full"
+PROTOCOL = "memvenus_v0_lightmem_locomo_cat1234_gpt55_judge_v1"
 NAMES = {1: "multi_hop", 2: "temporal", 3: "open_domain", 4: "single_hop"}
 TAGS = ("lightmem_saved", "component")
 
@@ -103,7 +103,7 @@ def main() -> int:
                   "qwen_correct_pct": round(100 * sum(stored.values()) / len(keys), 2),
                   "wrong_to_correct": sum(stored[k] == 0 and lab["lightmem_saved"][k] == 1 for k in keys),
                   "correct_to_wrong": sum(stored[k] == 1 and lab["lightmem_saved"][k] == 0 for k in keys)}
-    old = json.loads((run / "gpt55_multihop_labels_20261112.json").read_text(encoding="utf-8"))
+    old = json.loads((run / "gpt55_multihop_labels.json").read_text(encoding="utf-8"))
     pairs = [(old[f"{QA[k].sample_id}#{ans['lightmem_saved'][k]['lightmem_qa_index']}"], lab["lightmem_saved"][k])
              for k in keys if QA[k].category == 1]
     need(len(pairs) == 282, "earlier gpt-5.5 multi-hop labels: not 282 matched")
@@ -127,15 +127,15 @@ def main() -> int:
         "accuracy_pct": {t: round(100 * sum(lab[t].values()) / len(keys), 2) for t in TAGS},
         "paired_vs_lightmem_saved": overall, "by_category": by_cat,
         "agreement": {"vs_lightmem_stored_qwen_plus_judge": agree_qwen,
-                      "vs_gpt55_multihop_regrade_20261112": agree_old},
+                      "vs_gpt55_multihop_regrade": agree_old},
         "incremental_api_tokens": usage,
         "report": (run / "judge_summary.md").read_text(encoding="utf-8"), "manifests": manifests,
-        "notes": ["Rubric: LightMem's experiments/locomo/llm_judge.py (the Mem0 evaluation rubric), in the 2026-11-11 "
+        "notes": ["Rubric: LightMem's experiments/locomo/llm_judge.py (the Mem0 evaluation rubric), in a "
                   "uniform request format (rubric as system message, question/gold/answer as user JSON, label only). "
-                  "User decision 2026-11-18: keep this lenient rubric for LoCoMo, no extra strict judge.",
+                  "Decision: keep this lenient rubric for LoCoMo, no extra strict judge.",
                   "Both answer sets judged with identical requests; identical (question, answer) pairs were served once "
                   "from the response cache.",
-                  "A 3+3-question smoke test ran first: diagnostics/ledger_v0/judge_gpt55_smoke_20261118.",
+                  "A 3+3-question smoke test ran first: diagnostics/memvenus_v0/judge_gpt55_smoke.",
                   "Run with OPENAI_API_KEY unset in the environment, so the key came from the config's secrets file.",
                   "gpt-5.5 is more lenient than the qwen-plus judge stored with LightMem's answers; do not compare these "
                   "accuracies with judge scores reported in the LightMem or Mem0 papers."],

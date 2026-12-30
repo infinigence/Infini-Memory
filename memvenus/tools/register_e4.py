@@ -2,9 +2,9 @@
 
   python tools/register_e4.py <out-prefix> <diagnostics-dir> [--write]
 
-<out-prefix>       the answer runs' prefix (…/ledgerv0_locomo_qwenplus_e4_20261118: _sim30_ledger, _sim90_ledger,
+<out-prefix>       the answer runs' prefix (…/memvenus_v0_locomo_qwenplus_e4: _sim30_memvenus, _sim90_memvenus,
                    _compare)
-<diagnostics-dir>  the read-side directory (candidates/, e4_scope_ledger, e4_views_report.md, replay_*)
+<diagnostics-dir>  the read-side directory (candidates/, e4_scope_memvenus, e4_views_report.md, replay_*)
 
 Registers the read-side diagnostic, the two answer runs and the comparison. No API calls. Same locking
 convention as tools/register_e1.py; back up index.json before --write.
@@ -26,12 +26,12 @@ from register_compact_runs import PAPER, QA, read_jsonl, rel, sha, tokens  # noq
 from memvenus import locomo_f1  # noqa: E402
 from memvenus.cli import _bootstrap_ci  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-BUILD = ABL / "ledgerv0_locomo_qwenplus_compactbuild_20261113_084959"
-E1 = ABL / "ledgerv0_locomo_qwenplus_e1cat234_20261117"
-COMP = PAPER / "experiments/components/ledger_v0/locomo/qwen-plus-2025-12-01"
-PROMPTS = COMP / "lightmem_locomo_qwenplus_cat1234_prompts_20261117_083309"
-PROTOCOL = "ledgerv0_lightmem_locomo_cat1234_qwenplus_official_f1_v1"
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+BUILD = ABL / "memvenus_v0_locomo_qwenplus_compactbuild"
+E1 = ABL / "memvenus_v0_locomo_qwenplus_e1cat234"
+COMP = PAPER / "experiments/components/memvenus_v0/locomo/qwen-plus-2025-12-01"
+PROMPTS = COMP / "lightmem_locomo_qwenplus_cat1234_prompts"
+PROTOCOL = "memvenus_v0_lightmem_locomo_cat1234_qwenplus_official_f1_v1"
 NAMES = {1: "multi_hop", 2: "temporal", 3: "open_domain", 4: "single_hop"}
 
 
@@ -71,13 +71,13 @@ def main() -> int:
     cand_file = diag / "candidates/candidates.jsonl"
     csum = json.loads((diag / "candidates/summary.json").read_text(encoding="utf-8"))
     need(sha(cand_file) == csum["output_sha256"], "candidates.jsonl differs from its summary")
-    method_settings = json.loads((E1.parent / f"{E1.name}_ledger/read_settings.json").read_text(encoding="utf-8"))
+    method_settings = json.loads((E1.parent / f"{E1.name}_memvenus/read_settings.json").read_text(encoding="utf-8"))
     runs, settings, prob_only = {}, {}, {}
     for k in (30, 90):
-        run = Path(f"{out}_sim{k}_ledger")
+        run = Path(f"{out}_sim{k}_memvenus")
         runs[k] = run
-        ans = {r["key"]: r for r in read_jsonl(run / "answers.lightmem_ledger.jsonl")}
-        views = {r["key"]: r for r in read_jsonl(run / "views.lightmem_ledger.jsonl")}
+        ans = {r["key"]: r for r in read_jsonl(run / "answers.lightmem_memvenus.jsonl")}
+        views = {r["key"]: r for r in read_jsonl(run / "views.lightmem_memvenus.jsonl")}
         need(set(ans) == want == set(views), f"sim{k}: not the 1540 category 1-4 questions")
         need(all(r["host_prompt_sha256"] == prompts[key] for key, r in ans.items()), f"sim{k}: a LightMem prompt differs")
         # picks and view; a stored probability may differ where two entries of one question share a text (one cache
@@ -107,7 +107,7 @@ def main() -> int:
          "answers.component differs from E1's")
     for k in (30, 90):
         need({r["key"]: r["prediction"] for r in read_jsonl(cmp / f"answers.sim{k}.jsonl")}
-             == {r["key"]: r["prediction"] for r in read_jsonl(runs[k] / "answers.lightmem_ledger.jsonl")},
+             == {r["key"]: r["prediction"] for r in read_jsonl(runs[k] / "answers.lightmem_memvenus.jsonl")},
              f"answers.sim{k} differs from its run")
     held = lambda ks: [k for k in ks if not k.startswith("conv-50#")]  # noqa: E731
     keys = sorted(want)
@@ -124,13 +124,13 @@ def main() -> int:
         t = tokens(run)
         cost[f"sim{k}"] = {"tokens": t, "approx_yuan": round((t["prompt_tokens"] * 0.8 + t["completion_tokens"] * 2) / 1e6, 2),
                            "kev": kev_usage(run)}
-    scope = diag / "e4_scope_ledger"
+    scope = diag / "e4_scope_memvenus"
     report = (diag / "e4_views_report.md").read_text(encoding="utf-8")
     need("identical selected entries and verdicts for 1539 of 1540" in report, "views report: scope arm check changed")
     entries = [
         {"run_id": diag.name, "kind": "diagnostic", "status": "complete", "include_in_comparison": False,
          "path": rel(diag), "experiment_plan_id": "E4",
-         "method": "E4 read side, no API calls: bge-m3 ranking of every compact-build ledger entry per question "
+         "method": "E4 read side, no API calls: bge-m3 ranking of every compact-build memvenus entry per question "
                    "(tools/embed_candidates.py), then views only (answer --views-only) for three candidate sources: "
                    "the question's people/time scope (the method), and the top 30 / 90 entries by similarity; same Kev "
                    "selector, selection budget (capped at k) and flat view",
@@ -143,7 +143,7 @@ def main() -> int:
                    "The scope arm reproduces the method's selection for 1539/1540 questions; conv-42#33 differs in one "
                    "'maybe' entry with duplicate text (identical view).",
                    "The sim arms' read-side runs were moved to the ablations directory and answered there "
-                   f"({Path(f'{out}_sim30_ledger').name}, {Path(f'{out}_sim90_ledger').name}).",
+                   f"({Path(f'{out}_sim30_memvenus').name}, {Path(f'{out}_sim90_memvenus').name}).",
                    "bge-m3 from ModelScope revision e44369c5623cc146f016da906583db4ee0e3488d (pytorch_model.bin sha256 = "
                    "the Hugging Face LFS hash), in BAAI/bge-m3."],
          "registered_at": now},
@@ -152,7 +152,7 @@ def main() -> int:
         entries.append(
             {"run_id": run.name, "kind": "ablation", "status": "verified", "include_in_comparison": True, "path": rel(run),
              "experiment_plan_id": "E4",
-             "method": f"Retrieve-then-filter control: LightMem + component with candidates = the {k} ledger entries "
+             "method": f"Retrieve-then-filter control: LightMem + component with candidates = the {k} memvenus entries "
                        "closest to the question by bge-m3 (instead of the people/time scope); same Kev-0.8B selector, "
                        f"selection budget (12% of the scope, at least 10, capped at {k}), flat view and LightMem prompts",
              "dataset": "LoCoMo10", "model": "qwen-plus-2025-12-01", "judge_model": None, "categories": [1, 2, 3, 4],

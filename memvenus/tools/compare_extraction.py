@@ -1,4 +1,4 @@
-"""Window-by-window comparison of two ledger builds' extraction (no API calls): output tokens, records,
+"""Window-by-window comparison of two memvenus builds' extraction (no API calls): output tokens, records,
 cited turns, and the share of LoCoMo evidence turns cited (write coverage), over the sessions both
 builds have finished.
 
@@ -20,7 +20,7 @@ LOCOMO = "data/locomo10.json"
 
 def windows(build: Path, sample: str) -> dict:
     out = {}
-    for p in sorted((build / "ledgers" / sample / "sessions").glob("session_*.json")):
+    for p in sorted((build / "store" / sample / "sessions").glob("session_*.json")):
         a = json.loads(p.read_text(encoding="utf-8"))
         for w in a["windows"]:
             out[a["session"], w["part"]] = w

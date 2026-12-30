@@ -5,7 +5,7 @@
 
 <judge-run>    run.py judge over answers.{lightmem_saved,sim30,sim90,component}.jsonl, its cache seeded with the earlier
                qwen-plus judge runs (tools/e4_judge/judge_e4.sh on the server)
-<compare-dir>  the E4 comparison (ledgerv0_locomo_qwenplus_e4_20261118_compare)
+<compare-dir>  the E4 comparison (memvenus_v0_locomo_qwenplus_e4_compare)
 
 Every label of the four arms is re-derived offline from the run's response cache with the run's judge settings (a
 request that is not cached fails, so no API call can happen). The lightmem_saved and component labels must equal the
@@ -31,18 +31,18 @@ from memvenus.cli import _bootstrap_ci  # noqa: E402
 from memvenus.evaluate import JUDGE_PROMPT_SHA256, judge_answer  # noqa: E402
 from memvenus.llm import ChatClient, EndpointConfig  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-E1_JUDGE = ABL / "ledgerv0_locomo_qwenplus_e1judge_gpt55_20261118"
-CONFIG = PAPER / "configs/private/ledger_v0_locomo_judge_gpt55.toml"
-PROTOCOL = "ledgerv0_lightmem_locomo_cat1234_gpt55_judge_v1"
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+E1_JUDGE = ABL / "memvenus_v0_locomo_qwenplus_e1judge_gpt55"
+CONFIG = PAPER / "configs/private/memvenus_v0_locomo_judge_gpt55.toml"
+PROTOCOL = "memvenus_v0_lightmem_locomo_cat1234_gpt55_judge_v1"
 TAGS = ("lightmem_saved", "sim30", "sim90", "component")
 LABEL = {"lightmem_saved": "LightMem 60", "sim30": "retrieve-then-filter k=30", "sim90": "retrieve-then-filter k=90",
          "component": "LightMem + component"}
 NAMES = {1: "multi-hop", 2: "temporal", 3: "open-domain", 4: "single-hop"}
-SEEDS = ["ledgerv0_locomo_qwenplus_e1judge_gpt55_20261118", "ledgerv0_locomo_qwenplus_lmbudget180_judge_gpt55_20261118",
-         "ledgerv0_locomo_qwenplus_memr3lightmem_20261119_judge", "ledgerv0_locomo_qwenplus_raghost_20261118_judge",
-         "ledgerv0_locomo_qwenplus_e5mem0host_20261118_v2_judge", "ledgerv0_locomo_qwenplus_memoryoshost_20261119_judge",
-         "ledgerv0_locomo_qwenplus_amemhost_20261119_judge", "ledgerv0_locomo_qwenplus_fullctx_cat1234_20261119_judge"]
+SEEDS = ["memvenus_v0_locomo_qwenplus_e1judge_gpt55", "memvenus_v0_locomo_qwenplus_lmbudget180_judge_gpt55",
+         "memvenus_v0_locomo_qwenplus_memr3lightmem_judge", "memvenus_v0_locomo_qwenplus_raghost_judge",
+         "memvenus_v0_locomo_qwenplus_e5mem0host_v2_judge", "memvenus_v0_locomo_qwenplus_memoryoshost_judge",
+         "memvenus_v0_locomo_qwenplus_amemhost_judge", "memvenus_v0_locomo_qwenplus_fullctx_cat1234_judge"]
 
 
 def main() -> int:

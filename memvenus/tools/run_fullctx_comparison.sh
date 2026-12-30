@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Compare LightMem, LightMem + full conversation, and LightMem + ledger view on LoCoMo multi-hop.
+# Compare LightMem, LightMem + full conversation, and LightMem + memvenus view on LoCoMo multi-hop.
 # No API calls: answers are copied from their own runs (hashes checked), then scored and compared.
 #
-#   ./tools/run_fullctx_comparison.sh <fullctx-run-dir> <ledger-answer-run-dir> <host-run-dir> <out-dir>
+#   ./tools/run_fullctx_comparison.sh <fullctx-run-dir> <memvenus-answer-run-dir> <host-run-dir> <out-dir>
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 FULL=${1:?fullctx run dir}
-LEDGER=${2:?ledger answer run dir}
+MEMVENUS=${2:?memvenus answer run dir}
 HOST=${3:?LightMem host run dir (answers.lightmem_saved / answers.lightmem)}
 OUT=${4:?new comparison run dir}
 PY=${PY:-python}
@@ -27,22 +27,22 @@ copy() {  # copy <src> <tag>; refuse partial answer sets
 copy "$HOST/answers.lightmem_saved.jsonl" lightmem_saved
 copy "$HOST/answers.lightmem.jsonl" lightmem
 copy "$FULL/answers.lightmem_full.jsonl" lightmem_full
-copy "$LEDGER/answers.lightmem_ledger.jsonl" lightmem_ledger
+copy "$MEMVENUS/answers.lightmem_memvenus.jsonl" lightmem_memvenus
 cp CODE_SHA256SUMS.txt "$OUT/"
 
 RUN=(--config "$CFG" --runs-dir "$(dirname "$OUT")" --run-id "$(basename "$OUT")")
 "$PY" run.py score "${RUN[@]}"
-"$PY" run.py compare "${RUN[@]}" --tags lightmem_saved,lightmem,lightmem_full,lightmem_ledger \
+"$PY" run.py compare "${RUN[@]}" --tags lightmem_saved,lightmem,lightmem_full,lightmem_memvenus \
   --dev-samples conv-50 --out "$OUT/compare_vs_lightmem.md" > /dev/null
-"$PY" run.py compare "${RUN[@]}" --tags lightmem_full,lightmem_ledger \
-  --dev-samples conv-50 --out "$OUT/compare_ledger_vs_fullctx.md" > /dev/null
+"$PY" run.py compare "${RUN[@]}" --tags lightmem_full,lightmem_memvenus \
+  --dev-samples conv-50 --out "$OUT/compare_memvenus_vs_fullctx.md" > /dev/null
 
-# tokens per question, from each run's own usage ledger (cached calls excluded)
-"$PY" - "$OUT" "$HOST" "$FULL" "$LEDGER" <<'EOF'
+# tokens per question, from each run's own usage log (cached calls excluded)
+"$PY" - "$OUT" "$HOST" "$FULL" "$MEMVENUS" <<'EOF'
 import json, sys
 from collections import Counter
 from pathlib import Path
-out, host, full, ledger = map(Path, sys.argv[1:])
+out, host, full, memvenus = map(Path, sys.argv[1:])
 
 
 def tokens(run: Path, stages=None, modes=None) -> Counter:
@@ -60,13 +60,13 @@ def tokens(run: Path, stages=None, modes=None) -> Counter:
 rows = {
     "lightmem (rerun)": tokens(host, {"answer"}, {"lightmem"}),
     "lightmem_full": tokens(full, {"answer"}),
-    "lightmem_ledger (read + answer)": tokens(ledger),
+    "lightmem_memvenus (read + answer)": tokens(memvenus),
 }
 lines = ["| answers | API calls | prompt tokens / question | completion tokens / question |", "|---|---|---|---|"]
 for name, t in rows.items():
     lines.append(f"| {name} | {t['calls']} | {t['prompt'] / 282:,.0f} | {t['completion'] / 282:,.0f} |")
 lines.append("")
-lines.append("The ledger is also built once per conversation (all 10: see the build run's usage.jsonl); "
+lines.append("The entry store is also built once per conversation (all 10: see the build run's usage.jsonl); "
              "that one-off cost is not included above.")
 (out / "cost_per_question.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 print("\n".join(lines))

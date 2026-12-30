@@ -22,15 +22,15 @@ from register_compact_runs import PAPER, QA, read_jsonl, rel, sha, tokens  # noq
 from memvenus import locomo_f1  # noqa: E402
 from memvenus.cli import _bootstrap_ci  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-COMP = PAPER / "experiments/components/ledger_v0/locomo/qwen-plus-2025-12-01"
-BUILD = ABL / "ledgerv0_locomo_qwenplus_compactbuild_20261113_084959"
-KEVFLAT = ABL / "ledgerv0_locomo_qwenplus_kevflat_20261117_ledger"
-KEVFLAT_CMP = ABL / "ledgerv0_locomo_qwenplus_kevflat_20261117_compare"
-PROMPTS = COMP / "lightmem_locomo_qwenplus_cat1234_prompts_20261117_083309"
-KEV_CACHE_DIAG = PAPER / "experiments/diagnostics/ledger_v0/kev_cache_20261117"
-LIGHTMEM = "lightmem_qwenplus_512_07_full_20261111_173700"
-PROTOCOL = "ledgerv0_lightmem_locomo_cat1234_qwenplus_official_f1_v1"
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+COMP = PAPER / "experiments/components/memvenus_v0/locomo/qwen-plus-2025-12-01"
+BUILD = ABL / "memvenus_v0_locomo_qwenplus_compactbuild"
+KEVFLAT = ABL / "memvenus_v0_locomo_qwenplus_kevflat_memvenus"
+KEVFLAT_CMP = ABL / "memvenus_v0_locomo_qwenplus_kevflat_compare"
+PROMPTS = COMP / "lightmem_locomo_qwenplus_cat1234_prompts"
+KEV_CACHE_DIAG = PAPER / "experiments/diagnostics/memvenus_v0/kev_cache"
+LIGHTMEM = "lightmem_qwenplus_512_07_full"
+PROTOCOL = "memvenus_v0_lightmem_locomo_cat1234_qwenplus_official_f1_v1"
 NAMES = {1: "multi_hop", 2: "temporal", 3: "open_domain", 4: "single_hop"}
 
 
@@ -46,7 +46,7 @@ def paired(a: dict, b: dict, keys: list[str]) -> dict:
 
 def main() -> int:
     out = Path(sys.argv[1])
-    run, cmp, trial = Path(f"{out}_ledger"), Path(f"{out}_compare"), Path(f"{out}_trial_compare")
+    run, cmp, trial = Path(f"{out}_memvenus"), Path(f"{out}_compare"), Path(f"{out}_trial_compare")
     now = datetime.now(timezone.utc).isoformat()
     problems: list[str] = []
 
@@ -61,10 +61,10 @@ def main() -> int:
     need(sha(PROMPTS / "lightmem_prompts.jsonl") == psum["output_sha256"], "prompt export: file hash differs from summary")
     need(set(prompts) == set().union(*want.values()) and psum["report"].get("ok") == 1540
          and not psum["report"].get("mismatch"), "prompt export: not 1540 checked category 1-4 questions")
-    old = read_jsonl(COMP / "lightmem_locomo_qwenplus_multihop_prompts_20261112_165310/lightmem_prompts.jsonl")
-    need(all(prompts[r["key"]] == r for r in old) and len(old) == 282, "prompt export: multi-hop rows differ from 11-12")
+    old = read_jsonl(COMP / "lightmem_locomo_qwenplus_multihop_prompts/lightmem_prompts.jsonl")
+    need(all(prompts[r["key"]] == r for r in old) and len(old) == 282, "prompt export: multi-hop rows differ from the earlier export")
     # the categories 2-4 answers
-    ans = read_jsonl(run / "answers.lightmem_ledger.jsonl")
+    ans = read_jsonl(run / "answers.lightmem_memvenus.jsonl")
     keys = [r["key"] for r in ans]
     need(len(keys) == len(set(keys)) and set(keys) == want[2] | want[3] | want[4],
          f"{run.name}: {len(keys)} answers, not the 1258 category 2-4 questions")
@@ -78,7 +78,7 @@ def main() -> int:
          f"{run.name}: a manifest's Kev server is not the pinned run")
     # the merged answer set and the scores
     comp = {r["key"]: r for r in read_jsonl(cmp / "answers.component.jsonl")}
-    mh = {r["key"]: r for r in read_jsonl(KEVFLAT / "answers.lightmem_ledger.jsonl")}
+    mh = {r["key"]: r for r in read_jsonl(KEVFLAT / "answers.lightmem_memvenus.jsonl")}
     need(len(comp) == 1540 and set(comp) == set().union(*want.values()), "answers.component: not categories 1-4")
     need(all(comp[k] == r for k, r in mh.items()) and all(comp[r["key"]] == r for r in ans),
          "answers.component: rows differ from the kevflat run or this run")
@@ -129,16 +129,16 @@ def main() -> int:
          "source_run": LIGHTMEM, "output_sha256": psum["output_sha256"], "check_report": psum["report"],
          "notes": ["Every prompt checked against the run: 956 by the answer cache's prompt/request/memory hashes and "
                    "retrieved ids, 584 by stored retrieved count and speaker distribution.",
-                   "The 282 multi-hop rows are identical to lightmem_locomo_qwenplus_multihop_prompts_20261112_165310.",
+                   "The 282 multi-hop rows are identical to lightmem_locomo_qwenplus_multihop_prompts.",
                    "conv-30#80 and #81 re-indexed by question text (LightMem's copy drops category 5)."],
          "registered_at": now},
         {"run_id": KEV_CACHE_DIAG.name, "kind": "diagnostic", "status": "complete", "include_in_comparison": False,
          "path": rel(KEV_CACHE_DIAG),
-         "method": "Kev cache moved to the compact format (one probs.jsonl line per request; ledger_v0/kev.py, "
+         "method": "Kev cache moved to the compact format (one probs.jsonl line per request; memvenus_v0/kev.py, "
                    "tools/compact_kev_cache.py): the kevselect run's cache converted, keys and probabilities unchanged",
          "conversion": {k: conv[k] for k in ("requests", "samples", "bytes", "source_json_bytes", "sha256")},
-         "notes": ["Offline replays of ledgerv0_locomo_qwenplus_kevselect_20261117_ledger (compact_kev) and "
-                   "ledgerv0_locomo_qwenplus_kevflat_20261117_ledger (compact_kev_flat) from the converted cache: "
+         "notes": ["Offline replays of memvenus_v0_locomo_qwenplus_kevselect_memvenus (compact_kev) and "
+                   "memvenus_v0_locomo_qwenplus_kevflat_memvenus (compact_kev_flat) from the converted cache: "
                    "282/282 identical predictions and views, before and after the swap (replay_*, replay_*_inplace).",
                    "The kevselect run's cache/kev now holds the converted cache (18 MB, was 824 MB in 204,278 files); "
                    "the original files were archived when the cache was converted; re-converting the archive "
@@ -161,9 +161,9 @@ def main() -> int:
          "comparison_run": cmp.name, "pilot": rel(trial),
          "notes": ["Reader settings frozen as in the multi-hop run; nothing tuned on categories 2-4.",
                    f"First 10 questions answered in a trial (keys {','.join(trial_keys)}; random from the 9 held-out "
-                   "conversations, seed 20261117), the rest resumed in the same run.",
+                   "conversations, fixed seed), the rest resumed in the same run.",
                    "An earlier trial attempt stopped before any API call (prompt path matched the export's .pid file; "
-                   "log kept as ledgerv0_locomo_qwenplus_e1cat234_20261117_trial_failed_pathbug.log).",
+                   "log kept as memvenus_v0_locomo_qwenplus_e1cat234_trial_failed_pathbug.log).",
                    "Kev served on GPU 3 for the trial and GPU 7 for the rest; same pinned checkpoint.",
                    "conv-50 was inspected during development; report held-out (9 conversations) alongside all."],
          "registered_at": now,

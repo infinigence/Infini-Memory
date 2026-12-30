@@ -8,9 +8,9 @@
 #   KEV_URL=http://127.0.0.1:8029 ./tools/run_e1_lightmem.sh <compact-build-dir> <kevflat-answer-run> <out-prefix> \
 #       [--keys k1,k2]
 #
-# <kevflat-answer-run>  the multi-hop compact_kev_flat run (…_kevflat_20261117_ledger)
-# Writes <out-prefix>_ledger (answers; resumed, never redone) and <out-prefix>_compare. With --keys only those
-# questions are answered, into the same _ledger run (so the full run reuses them), and compared in
+# <kevflat-answer-run>  the multi-hop compact_kev_flat run (…_kevflat_memvenus)
+# Writes <out-prefix>_memvenus (answers; resumed, never redone) and <out-prefix>_compare. With --keys only those
+# questions are answered, into the same _memvenus run (so the full run reuses them), and compared in
 # <out-prefix>_trial_compare (the multi-hop answers are not merged in).
 set -euo pipefail
 
@@ -27,11 +27,11 @@ CFG=${MEMVENUS_CFG:-config.toml}
 COMPONENTS=experiments/components/memvenus/locomo/qwen-plus-2025-12-01
 PROMPTS=${LIGHTMEM_PROMPTS:-$(ls "$COMPONENTS"/lightmem_locomo_qwenplus_cat1234_prompts_*/lightmem_prompts.jsonl | tail -1)}
 [ -f "$PROMPTS" ] || { echo "no LightMem prompts file: $PROMPTS"; exit 1; }
-LIGHTMEM_DIR=${LIGHTMEM_DIR:-experiments/baselines/lightmem/locomo/qwen-plus-2025-12-01/lightmem_qwenplus_512_07_full_20261111_173700/results}
+LIGHTMEM_DIR=${LIGHTMEM_DIR:-experiments/baselines/lightmem/locomo/qwen-plus-2025-12-01/lightmem_qwenplus_512_07_full/results}
 WORKERS_ANS=${WORKERS_ANS:-3}
 export PYTHONDONTWRITEBYTECODE=1
 
-RUN="${OUT}_ledger"
+RUN="${OUT}_memvenus"
 CMP="${OUT}_compare"
 if [ -n "$KEYS" ]; then CMP="${OUT}_trial_compare"; fi
 if [ -e "$CMP" ]; then echo "$CMP exists"; exit 1; fi
@@ -65,7 +65,7 @@ else:
     if s_run != s_flat:
         problems.append(f"read settings differ from the kevflat run: "
                         f"{ {k: (s_flat.get(k), s_run.get(k)) for k in set(s_run) | set(s_flat) if s_run.get(k) != s_flat.get(k)} }")
-    mh = [json.loads(x) for x in open(kevflat / "answers.lightmem_ledger.jsonl", encoding="utf-8")]
+    mh = [json.loads(x) for x in open(kevflat / "answers.lightmem_memvenus.jsonl", encoding="utf-8")]
     if len(rows) != 1258 or len(mh) != 282 or {r["category"] for r in mh} != {1}:
         problems.append(f"expected 1258 answers for categories 2-4 and 282 multi-hop, got {len(rows)} and {len(mh)}")
     rows = mh + rows
@@ -81,7 +81,7 @@ with open(cmp / "answers.component.jsonl", "w", encoding="utf-8") as f:
     for r in rows:
         f.write(json.dumps(r, ensure_ascii=False) + "\n")
 with open(cmp / "sources.txt", "w", encoding="utf-8") as f:
-    for p in ([run / "answers.lightmem_memvenus.jsonl"] + ([] if keys else [kevflat / "answers.lightmem_ledger.jsonl"])
+    for p in ([run / "answers.lightmem_memvenus.jsonl"] + ([] if keys else [kevflat / "answers.lightmem_memvenus.jsonl"])
               + [prompts]):
         f.write(f"{hashlib.sha256(p.read_bytes()).hexdigest()} {p}\n")
 print(f"answers.component: {len(rows)} questions")

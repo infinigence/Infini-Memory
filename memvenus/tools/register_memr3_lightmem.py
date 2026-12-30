@@ -21,11 +21,11 @@ from register_mem0_host import paired  # noqa: E402
 
 from memvenus import locomo_f1  # noqa: E402
 
-E1 = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01/ledgerv0_locomo_qwenplus_e1cat234_20261117_compare"
+E1 = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01/memvenus_v0_locomo_qwenplus_e1cat234_compare"
 MEMR3_COMMIT = "76aeb0d6a853e27c10525b14db04ec34fe8ef6a3"
 ARMS = ("lightmem_saved", "component", "memr3_lightmem", "memr3_lightmem_short")
 NAMES = {1: "multi_hop", 2: "temporal", 3: "open_domain", 4: "single_hop"}
-PROTOCOL = "ledgerv0_memr3_lightmem_locomo_cat1234_qwenplus_official_f1_v1"
+PROTOCOL = "memvenus_v0_memr3_lightmem_locomo_cat1234_qwenplus_official_f1_v1"
 
 
 def main() -> int:

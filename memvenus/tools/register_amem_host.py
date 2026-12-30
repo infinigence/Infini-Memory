@@ -4,7 +4,7 @@ experiments/index.json (idempotent). No API calls.
   python tools/register_amem_host.py <prompts-dir> <out-prefix> [--write]
 
 <prompts-dir>         tools/dump_amem_prompts.py output (amem_prompts.jsonl, summary.json, scratch/ with the rewrites)
-<out-prefix>_ledger   answers.amem.jsonl (categories 2-4) and answers.amem_ledger.jsonl (1-4), one run, cache seeded
+<out-prefix>_memvenus   answers.amem.jsonl (categories 2-4) and answers.amem_memvenus.jsonl (1-4), one run, cache seeded
 <out-prefix>_compare  answers.amem.jsonl = the frozen run's 282 multi-hop answers + the run's 1,258; host_report.md
 Back up index.json before --write; same locking convention as tools/register_e1.py.
 """
@@ -25,22 +25,22 @@ from register_mem0_host import paired  # noqa: E402
 
 from memvenus import locomo_f1  # noqa: E402
 
-ABL = PAPER / "experiments/ablations/ledger_v0/locomo/qwen-plus-2025-12-01"
-E1 = ABL / "ledgerv0_locomo_qwenplus_e1cat234_20261117"
-KEVFLAT = ABL / "ledgerv0_locomo_qwenplus_kevflat_20261117_ledger"
-BUILD = ABL / "ledgerv0_locomo_qwenplus_compactbuild_20261113_084959"
-AMEM_RUN = PAPER / "experiments/baselines/amem/locomo/qwen-plus-2025-12-01/amem_locomo_qwenplus_top60_full_20261112_111021"
-LM60 = PAPER / ("experiments/components/ledger_v0/locomo/qwen-plus-2025-12-01/"
-                "lightmem_locomo_qwenplus_cat1234_prompts_20261117_083309/lightmem_prompts.jsonl")
+ABL = PAPER / "experiments/ablations/memvenus_v0/locomo/qwen-plus-2025-12-01"
+E1 = ABL / "memvenus_v0_locomo_qwenplus_e1cat234"
+KEVFLAT = ABL / "memvenus_v0_locomo_qwenplus_kevflat_memvenus"
+BUILD = ABL / "memvenus_v0_locomo_qwenplus_compactbuild"
+AMEM_RUN = PAPER / "experiments/baselines/amem/locomo/qwen-plus-2025-12-01/amem_locomo_qwenplus_top60_full"
+LM60 = PAPER / ("experiments/components/memvenus_v0/locomo/qwen-plus-2025-12-01/"
+                "lightmem_locomo_qwenplus_cat1234_prompts/lightmem_prompts.jsonl")
 NAMES = {1: "multi_hop", 2: "temporal", 3: "open_domain", 4: "single_hop"}
-PROTOCOL = "ledgerv0_amemhost_locomo_cat1234_qwenplus_official_f1_v1"
-TAGS = ("amem", "amem_ledger")
+PROTOCOL = "memvenus_v0_amemhost_locomo_cat1234_qwenplus_official_f1_v1"
+TAGS = ("amem", "amem_memvenus")
 MEM, QUE = "Memories for user ", "\n\nQuestion: "
 
 
 def main() -> int:
     pdir, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
-    run, cmp = Path(f"{out}_ledger"), Path(f"{out}_compare")
+    run, cmp = Path(f"{out}_memvenus"), Path(f"{out}_compare")
     now = datetime.now(timezone.utc).isoformat()
     problems: list[str] = []
 
@@ -70,24 +70,24 @@ def main() -> int:
     # --- the run
     ans = {t: {r["key"]: r for r in read_jsonl(run / f"answers.{t}.jsonl")} for t in TAGS}
     need(set(ans["amem"]) == want - mh, "answers.amem: not the 1258 category 2-4 questions")
-    need(set(ans["amem_ledger"]) == want, "answers.amem_ledger: not the 1540 category 1-4 questions")
+    need(set(ans["amem_memvenus"]) == want, "answers.amem_memvenus: not the 1540 category 1-4 questions")
     for t in TAGS:
         need(all(r["host_prompt_sha256"] == prompts[k]["prompt_sha256"] for k, r in ans[t].items()),
              f"answers.{t}: a host prompt differs from the export")
     need(all(r["prompt_sha256"] == r["host_prompt_sha256"] for r in ans["amem"].values()),
          "answers.amem: something was inserted into the host prompt")
-    need(all(r["prompt_sha256"] != r["host_prompt_sha256"] for r in ans["amem_ledger"].values()),
-         "answers.amem_ledger: a prompt has no notes inserted")
+    need(all(r["prompt_sha256"] != r["host_prompt_sha256"] for r in ans["amem_memvenus"].values()),
+         "answers.amem_memvenus: a prompt has no notes inserted")
     s = json.loads((run / "read_settings.json").read_text(encoding="utf-8"))
-    e1 = json.loads((Path(f"{E1}_ledger") / "read_settings.json").read_text(encoding="utf-8"))
+    e1 = json.loads((Path(f"{E1}_memvenus") / "read_settings.json").read_text(encoding="utf-8"))
     need({x: v for x, v in s.items() if x in e1} == e1, "read settings differ from the LightMem host run (E1)")
     method = {}
-    for p in (KEVFLAT / "answers.lightmem_ledger.jsonl", Path(f"{E1}_ledger/answers.lightmem_ledger.jsonl")):
+    for p in (KEVFLAT / "answers.lightmem_memvenus.jsonl", Path(f"{E1}_memvenus/answers.lightmem_memvenus.jsonl")):
         method.update({r["key"]: r for r in read_jsonl(p)})
     picks = lambda r: [(x["id"], x["verdict"]) for x in r["memvenus"]["selected"]]  # noqa: E731
-    same = sum(ans["amem_ledger"][k]["memvenus"]["view"] == method[k]["memvenus"]["view"] for k in want)
+    same = sum(ans["amem_memvenus"][k]["memvenus"]["view"] == method[k]["memvenus"]["view"] for k in want)
     need(same == len(want), f"inserted notes identical to the LightMem host run for only {same} of {len(want)} questions")
-    pick_diff = sorted(k for k in want if picks(ans["amem_ledger"][k]) != picks(method[k]))
+    pick_diff = sorted(k for k in want if picks(ans["amem_memvenus"][k]) != picks(method[k]))
     need(len(pick_diff) <= 5, f"selections differ from the LightMem host run for {len(pick_diff)} questions")
     use = read_jsonl(run / "usage.jsonl")
     live_parse = sum(1 for r in use if r["stage"] == "parse" and not r.get("cached"))
@@ -99,7 +99,7 @@ def main() -> int:
     tok = {m: round(sum(r["prompt_tokens"] for r in v) / max(1, len(v)), 1) for m, v in by_mode.items()}
     # --- the comparison: A-MEM alone = the frozen run's multi-hop answers + this run's categories 2-4
     cmp_ans = {t: {r["key"]: r for r in read_jsonl(cmp / f"answers.{t}.jsonl")} for t in TAGS}
-    need(set(cmp_ans["amem"]) == want and set(cmp_ans["amem_ledger"]) == want, "compare: not 1540 questions per arm")
+    need(set(cmp_ans["amem"]) == want and set(cmp_ans["amem_memvenus"]) == want, "compare: not 1540 questions per arm")
     need(all(cmp_ans["amem"][k]["prediction"] == (ans["amem"][k]["prediction"] if k in ans["amem"]
                                                   else prompts[k]["saved_prediction"]) for k in want),
          "compare answers.amem: not the frozen multi-hop answers plus this run's")
@@ -108,8 +108,8 @@ def main() -> int:
         sid, op = prompts[k]["sample_id"], prompts[k]["amem_op_index"]
         saved_frozen[k] = json.loads((AMEM_RUN / "answers" / sid / f"{op:04d}.json").read_text(encoding="utf-8"))["prediction"]
     need(all(saved_frozen[k] == prompts[k]["saved_prediction"] for k in mh), "saved multi-hop answers differ from the run's")
-    need({k: r["prediction"] for k, r in cmp_ans["amem_ledger"].items()} ==
-         {k: r["prediction"] for k, r in ans["amem_ledger"].items()}, "compare answers.amem_ledger differ from the run")
+    need({k: r["prediction"] for k, r in cmp_ans["amem_memvenus"].items()} ==
+         {k: r["prediction"] for k, r in ans["amem_memvenus"].items()}, "compare answers.amem_memvenus differ from the run")
     f1 = {t: {k: locomo_f1.official_score(r["prediction"], QA[k].answer_raw, QA[k].category)
               for k, r in cmp_ans[t].items()} for t in TAGS}
     for t in TAGS:
@@ -120,10 +120,10 @@ def main() -> int:
     need("PROBLEMS" not in report, "host_report.md reports problems")
     keys = sorted(want)
     held = [x for x in keys if not x.startswith("conv-50#")]
-    overall = {"all": paired(f1["amem"], f1["amem_ledger"], keys, "amem", "amem_ledger"),
-               "held_out": paired(f1["amem"], f1["amem_ledger"], held, "amem", "amem_ledger")}
-    by_cat = {n: {"all": paired(f1["amem"], f1["amem_ledger"], [x for x in keys if QA[x].category == c], "amem", "amem_ledger"),
-                  "held_out": paired(f1["amem"], f1["amem_ledger"], [x for x in held if QA[x].category == c], "amem", "amem_ledger")}
+    overall = {"all": paired(f1["amem"], f1["amem_memvenus"], keys, "amem", "amem_memvenus"),
+               "held_out": paired(f1["amem"], f1["amem_memvenus"], held, "amem", "amem_memvenus")}
+    by_cat = {n: {"all": paired(f1["amem"], f1["amem_memvenus"], [x for x in keys if QA[x].category == c], "amem", "amem_memvenus"),
+                  "held_out": paired(f1["amem"], f1["amem_memvenus"], [x for x in held if QA[x].category == c], "amem", "amem_memvenus")}
               for c, n in NAMES.items()}
     usage = tokens(run)
     rw = {"calls": len(rewrites), "prompt_tokens": sum(r["prompt_tokens"] for r in rewrites),
