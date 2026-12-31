@@ -1,6 +1,7 @@
-"""Bounded OpenAI-compatible visual generation, with explicit TOML keys."""
+"""Bounded OpenAI-compatible visual generation using OPENAI_API_KEY."""
 
 import json
+from os import getenv as get_secret
 from typing import Any, Literal
 
 from openai import APIError, OpenAI
@@ -13,7 +14,6 @@ from multimodal_memory.runtime.config import Settings
 from multimodal_memory.runtime.retry import (
     ProviderFailureLabel, ServiceError, ServiceFailureDetails, call_with_retry,
 )
-from os import getenv as get_secret
 
 
 _PROVIDER_LABELS: dict[str, ProviderFailureLabel] = {
@@ -65,7 +65,7 @@ def _failure_details(error: APIError) -> ServiceFailureDetails:
 
 
 class OpenAIClient:
-    """No implicit SDK retries or environment credential fallback."""
+    """Keep retry control in the application and credentials out of run manifests."""
 
     def __init__(self, settings: Settings) -> None:
         key = get_secret("OPENAI_API_KEY")

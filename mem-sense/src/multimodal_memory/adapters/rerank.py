@@ -2,7 +2,9 @@
 
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from os import getenv as get_secret
 from statistics import fmean
+from typing import Self
 
 import dashscope
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -15,7 +17,6 @@ from multimodal_memory.runtime.config import Settings
 from multimodal_memory.runtime.retry import (
     ProviderFailureLabel, ServiceError, ServiceFailureDetails, call_with_retry,
 )
-from os import getenv as get_secret
 
 
 _PROVIDER_CODES: dict[str, ProviderFailureLabel] = {
@@ -59,7 +60,7 @@ class RerankDocument(BaseModel):
     image: str | None = None
 
     @model_validator(mode="after")
-    def nonempty(self) -> RerankDocument:
+    def nonempty(self) -> Self:
         """Reject empty documents before calling the provider."""
         if not self.text.strip() and self.image is None:
             raise ValueError("rerank document is empty")

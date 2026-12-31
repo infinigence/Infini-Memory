@@ -1,6 +1,6 @@
 <h1 align="center">Mem-Sense</h1>
 
-<p align="center"><strong>Multimodal memory that brings past conversations and original images back into view.</strong></p>
+<p align="center"><strong>InfiniSense: Bridging the Visual Evidence Gap in Multimodal Memory</strong></p>
 
 <p align="center">
   <img alt="Python 3.13+" src="https://img.shields.io/badge/Python-3.13%2B-3776AB">
@@ -9,63 +9,71 @@
 
 <p align="center"><strong>English</strong> · <a href="README_zh.md">中文</a> · <a href="../README.md">Repository</a></p>
 
-<p align="center"><a href="#visual-memory">Visual memory</a> &nbsp;·&nbsp; <a href="#architecture">Architecture</a> &nbsp;·&nbsp; <a href="#try-it-locally">Try it locally</a> &nbsp;·&nbsp; <a href="#python-api">Python API</a> &nbsp;·&nbsp; <a href="#model-services">Model services</a></p>
+<p align="center"><a href="results/infinisense.md">Paper results</a> · <a href="#reproduce-offline">Reproduce offline</a> · <a href="tools/README.md">Run experiments</a> · <a href="#architecture">Architecture</a> · <a href="#python-api">Python API</a></p>
 
-## Visual memory
+Mem-Sense implements **InfiniSense**. A search can find the right conversation and still leave the decisive photo out of the reader’s input. The paper measures retrieval, image delivery and answer quality separately.
 
-A question can point to one photo through a clue in another. Imagine a user who shared three routes in separate conversations.
+> On the route that begins beside a light-blue car, what dominates the final view?
 
-> On the route that started with a boxy light-blue car on the left, what color was the traffic light in the last photo?
+![Route 7. The base has the first three checkpoints. InfiniSense adds the last photo, which shows a pedestrian crossing.](images/route.svg)
 
-### Find the route, then the frame
+The car identifies the route. “Final view” identifies a different photo. In this MemEye example the last frame ranks 14th and misses both the ten regular slots and the two session picks. All three runs add it. Only the third also adds a crop.
 
-![Three rows of street scenes by date. The first and last photos on April 24 are outlined in teal and gold.](images/route-history.jpg)
+## Reproduce offline
 
-Each row shows photos from one conversation in chronological order. The light-blue car identifies the **first photo on April 24** (teal). The words “last photo” point to a different frame in that conversation (gold). Ranking images by their similarity to the car alone could leave the model looking at the start of the route.
+From `mem-sense/`, use standard CPython 3.13 or 3.14. The [verification kit](tools/infinisense/README.md) is already unpacked, including [the numerical inputs](tools/infinisense/outcomes.json). No install, API key or benchmark download is needed. Choose fresh output filenames on each run.
 
-Mem-Sense keeps each turn’s session, sequence, and image references in an `Observation`. Within a `MemoryScope`, hybrid search combines multimodal vector and BM25 rankings. If the initial selection misses a relevant frame, [session supplementation](src/multimodal_memory/supplement.py) can add another image from a retrieved conversation.
+```bash
+mkdir -p runs
+python3 -I -S tools/infinisense/reproduce.py --output runs/report.json --summary runs/results.md
+python3 -I -S tools/infinisense/intervene.py --paper tools/infinisense/outcomes.json --output runs/panel.json
+```
 
-### Inspect the detail in context
+Compare `runs/results.md` with the [checked-in scorecard](results/infinisense.md). The second command reconstructs 56 eligible omissions and 144 alternative views. The numerical records retain order and local groupings that may be linkable to public benchmarks. They contain no images, dialogue, questions or answers. [Run new evaluations or audit your own selector](tools/README.md).
 
-![The final street scene beside a close-up of the traffic light above the crossing. The left lamp is green.](images/signal-detail.jpg)
+## What reaches the reader?
 
-The full frame shows where the signal sits above the crossing. A crop from the same photo makes the illuminated lamp easier to see. Keeping both views lets the model associate the detail with the right intersection.
+<p align="center"><img src="images/delivery.svg" width="460" alt="All clue images were retrieved for 295 questions. Of these, 234 reached the reader in full and 61 did not. Fifteen gaps were repaired on all three runs."></p>
 
-*Both illustrations adapt the outdoor navigation example from the paper. The yellow box illustrates question-guided zoom in the paper.*
+On **371 open MemEye questions**, the retrieved turns contained every annotated image for 295 questions. The calibrated base missed at least one of those images on 61. Two extra slots could close 57 of the gaps. InfiniSense closed **16, 18 and 22** in the three runs.
+
+In a separate experiment, replacing exactly as many images as were added raised complete coverage from 238 to 259 questions (**+5.66 percentage points**). Mean answer credit changed by **−0.54 points** (paired 95% interval −3.50 to +2.29). The gains in coverage did not establish an improvement in answers.
+
+| Benchmark and measure | Calibrated base | InfiniSense |
+| --- | ---: | ---: |
+| MemEye, DeepSeek, multiple-choice macro EM | 84.21 | 88.96 |
+| MemEye, DeepSeek, open macro J | 78.82 | 79.81 |
+| MemEye, GPT-6-luna, multiple-choice macro EM | — | 91.29 |
+| MemEye, GPT-6-luna, open macro J | — | 78.55 |
+| Mem-Gallery, direct-answer EM | 56.28 | 55.99 |
+| MEMLENS 32K, accuracy across four judges | 68.44–70.34 | 71.48–73.26 |
+
+All scores are percentages. MemEye averages 12 cells equally. EM is exact match and J is rubric credit from GPT-5.5. The GPT-6-luna base was measured in a [separate paired replay](results/infinisense.md#gpt-6-luna-on-paired-frozen-inputs). The MEMLENS ranges show variation across judges on the same answers.
 
 ## Architecture
 
-The route example needs two kinds of information. The car helps **find the conversation**. The signal in the final frame provides **evidence for the answer**. Mem-Sense preserves the link between searchable units and their sources throughout the pipeline.
+![Indexing and hybrid retrieval feed the calibrated base. Locator returns image IDs and Zoomer returns crop boxes. Original pixels reach the reader.](images/architecture.png)
 
-![Mem-Sense architecture showing indexing, hybrid recall, image selection and targeted zoom.](images/architecture.png)
-
-*[View full size](images/architecture.png) · The paper uses the same route but asks which traffic feature dominates the final view. The example above asks about the signal color.*
-
-### From a conversation to an answer
-
-1. **Write.** [Chunking](src/multimodal_memory/indexing/chunking.py) splits long turns into text units and creates a visual unit for each image. Each unit points back to its observation. With `retrieval_keys = "index"`, an image description can match “light-blue car” even when the user never typed those words. The description stays in the index.
-2. **Recall.** [MemoryScope](src/multimodal_memory/models.py) selects the visible history. Vector search finds visually or semantically similar items, while BM25 matches words. [Reciprocal rank fusion](src/multimodal_memory/retrieval/fusion.py) combines positions in the two lists and caps the number of hits from any one observation. This leaves room for other turns in the same route.
-3. **Deliver.** [Evidence assembly](src/multimodal_memory/evidence.py) follows the ranked units back to their sources. The image count, byte limit, and token budget determine what fits. The [application pipeline](src/multimodal_memory/runtime/application.py) can supplement the selection from retrieved sessions and attach detail views to their original image IDs.
-
-### How the paper directs attention
-
-The paper gives two helpers a narrow task. One returns **image IDs** from a set of previews. The other returns **bounding boxes** on selected images. The system adds missing frames or crops to the existing evidence and preserves its order. If a helper fails or produces invalid output, the original evidence remains available.
-
-The implementation here follows that design. With `referent_enabled = true`, the **Locator** ([referents.py](src/multimodal_memory/referents.py)) runs a text-only decomposer that lists the items a question names, then a matcher that sees low-detail previews of every image in the retrieved sessions and returns one image ID per item, or null. Matched images that were not delivered are appended with the first 512 characters of their turn text (at most `referent_slots`). With `zoom_enabled = true`, the **Zoomer** ([zoom.py](src/multimodal_memory/zoom.py)) sees the matched images that are in the final evidence, up to `zoom_images`, and returns one box per image or null. The box is cut from the original, enlarged (at most `zoom_max_scale`, long side at most `image_max_edge`) and delivered at high detail right after its source image. Both helpers return only identifiers or boxes; their generated descriptions stay internal, and any failure leaves the evidence unchanged. Both switches are off by default; session reranking still selects supplementary images, and the earlier [low-contrast boundary](src/multimodal_memory/crop_boundary.py) split remains for legacy detail crops.
+1. **Index and retrieve.** [Image descriptions](src/multimodal_memory/indexing/retrieval_keys.py) are searchable with `retrieval_keys = "index"` and stay out of the reader prompt. [Reciprocal rank fusion](src/multimodal_memory/retrieval/fusion.py) combines vector and BM25 results within the query’s visible history.
+2. **Build the base.** [Ranked evidence](src/multimodal_memory/evidence.py) uses up to ten images including query images. [Session supplementation](src/multimodal_memory/supplement.py) reserves two more slots. The two stages share a 4 MiB image budget. Automatic detail views can accompany the originals.
+3. **Locate missing views.** [Locator](src/multimodal_memory/referents.py) decomposes the question into references by appearance or order and matches them against the first 60 previews from retrieved sessions. It can append up to two new originals with up to 512 characters of source text each, preserving the base order.
+4. **Inspect details.** [Zoomer](src/multimodal_memory/zoom.py) chooses a box or no crop for each of up to two matched images. Each crop follows its original. Matched low-detail images can move to high detail even if a box request fails. Neither helper supplies an answer to the reader.
 
 ## Try it locally
 
-From `mem-sense/`, use Python 3.13+ and uv. These checks use synthetic inputs and require no model credentials.
+From `mem-sense/`, use uv with Python 3.13 or newer. The tests use local data and stand-in services.
 
 ```bash
 uv sync --locked --group eval
-uv run --locked --group eval pytest -q tests/test_memory.py tests/test_detail_crops.py
+uv run --locked --group eval pytest -q tests/test_infinisense.py tests/test_retrieval_keys.py
 uv run --locked --group eval multimodal-memory --help
 ```
 
+The [paper preset](config.infinisense.example.toml) enables Locator and Zoomer. The [matched base](config.infinisense-base.example.toml) shares its index and disables both. The [GPT-6-luna preset](config.infinisense-luna.example.toml) has its own index and processes up to 50 previews per call. [Experiment guide](tools/README.md) · [Complete numerical protocol](tools/infinisense/README.md)
+
 ## Python API
 
-The `mem-sense` package exposes the `multimodal_memory` module and the `multimodal-memory` command. This example uses the bundled street scene. Pass in a configured [MemoryService](src/multimodal_memory/service.py) or use the local Qdrant setup with stand-in models in [test_memory.py](tests/test_memory.py).
+The `mem-sense` package exposes the `multimodal_memory` module and the `multimodal-memory` command. This one-photo API example asks a separate question about the [traffic signal](images/signal-detail.jpg). Pass in a configured [MemoryService](src/multimodal_memory/service.py) or use the local Qdrant setup with stand-in models in [test_memory.py](tests/test_memory.py).
 
 Publish the **complete history for one scope** with `ingest`, then call `query` on the same service. A new ingestion replaces the previous batch for that scope.
 
@@ -115,8 +123,8 @@ Copy [config.example.toml](config.example.toml) to `config.toml` and pass `--con
 
 | Environment variable | Used for |
 | --- | --- |
-| `OPENAI_API_KEY` | The configured OpenAI-compatible reader |
-| `DASHSCOPE_API_KEY` | Image and text embeddings, plus optional reranking |
+| `OPENAI_API_KEY` | Reader, index descriptions, Locator, Zoomer and rubric scoring at the configured endpoint |
+| `DASHSCOPE_API_KEY` | Image and text embeddings, session reranking and the optional Qwen3-VL-Plus judge |
 | `HF_TOKEN` | Dataset downloads that require authorization |
 
 ### How the image budget works
@@ -125,4 +133,4 @@ The [A2 example](config.a2.example.toml) sets `max_images = 12` and `supplement_
 
 ### Data and licensing
 
-Use the `eval` dependency group to download, index, and evaluate datasets separately. Data defaults to `data/multimodal_memory/` in the main Git checkout. The code uses [Apache 2.0](../LICENSE). Third-party scoring prompts have [separate notices](src/multimodal_memory/evaluation/datasets/NOTICE.md).
+Use the `eval` dependency group to download, index, and evaluate datasets separately. Data defaults to `data/multimodal_memory/` in the main Git checkout. The code uses [Apache 2.0](../LICENSE). The [numerical records](tools/infinisense/README.md#scope) are for scientific review and noncommercial research only. Source media and scoring prompts retain their [upstream terms](src/multimodal_memory/evaluation/datasets/NOTICE.md).

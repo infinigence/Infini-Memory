@@ -1,0 +1,17 @@
+# InfiniSense calibrated base with the same index, budget, reader and judge
+# as config.infinisense.example.toml. Both runs can share one index.
+strategy_version = "infinisense-base"
+reader_model = "deepseek-v4.1-flash-1017"
+judge_model = "gpt-5.5"
+reader_prompt_variant = "temporal-v4"
+reader_image_binding = true
+retrieval_keys = "index"
+retrieval_key_model = "deepseek-v4.1-flash-1017"
+max_images = 12
+supplement_image_slots = 2
+supplement_detail = "low"
+image_token_estimate = 1024
+max_tokens = 16000
+max_image_bytes = 4194304
+referent_enabled = false
+zoom_enabled = false

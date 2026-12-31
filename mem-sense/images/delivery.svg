@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="231.84pt" height="153.36pt" viewBox="0 0 231.84 153.36" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 153.36
+L 231.84 153.36
+L 231.84 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 74.1888 64.4112
+L 224.8848 64.4112
+L 224.8848 26.0712
+L 74.1888 26.0712
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="111.8628" y="20.887606" transform="rotate(-0 111.8628 20.887606)">All</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="187.2108" y="20.88745" transform="rotate(-0 187.2108 20.88745)">Missing</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 8px; font-family: 'Arial'; text-anchor: end; fill: #0f172a" x="70.6888" y="38.568309" transform="rotate(-0 70.6888 38.568309)">All</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-size: 8px; font-family: 'Arial'; text-anchor: end; fill: #0f172a" x="70.6888" y="57.738309" transform="rotate(-0 70.6888 57.738309)">Missing</text>
+     </g>
+    </g>
+    <g id="text_5">
+     <text style="font-weight: 700; font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="37.888956" y="45.2412" transform="rotate(-90 37.888956 45.2412)">Retrieval</text>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 74.1888 26.0712
+L 149.5368 26.0712
+L 149.5368 45.2412
+L 74.1888 45.2412
+z
+" clip-path="url(#p7c190eff34)" style="fill: #dbeafe; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 149.5368 26.0712
+L 224.8848 26.0712
+L 224.8848 45.2412
+L 149.5368 45.2412
+z
+" clip-path="url(#p7c190eff34)" style="fill: #ffe4e6; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 74.1888 45.2412
+L 149.5368 45.2412
+L 149.5368 64.4112
+L 74.1888 64.4112
+z
+" clip-path="url(#p7c190eff34)" style="fill: #ecfccb; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 149.5368 45.2412
+L 224.8848 45.2412
+L 224.8848 64.4112
+L 149.5368 64.4112
+z
+" clip-path="url(#p7c190eff34)" style="fill: #f1f5f9; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_6">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="111.8628" y="38.244091" transform="rotate(-0 111.8628 38.244091)">234</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="187.2108" y="38.244091" transform="rotate(-0 187.2108 38.244091)">61</text>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="111.8628" y="57.414091" transform="rotate(-0 111.8628 57.414091)">4</text>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 700; font-size: 10px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="187.2108" y="57.414091" transform="rotate(-0 187.2108 57.414091)">72</text>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="149.5368" y="10.063231" transform="rotate(-0 149.5368 10.063231)">Base delivery</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_7">
+    <path d="M 18.5472 124.2216
+L 217.9296 124.2216
+L 217.9296 90.4824
+L 18.5472 90.4824
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_3">
+    <g id="xtick_3">
+     <g id="line2d_5"/>
+     <g id="text_11">
+      <text style="font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="43.749334" y="133.545819" transform="rotate(-0 43.749334 133.545819)">0</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_6"/>
+     <g id="text_12">
+      <text style="font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="93.408711" y="133.545819" transform="rotate(-0 93.408711 133.545819)">1</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_7"/>
+     <g id="text_13">
+      <text style="font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="143.068089" y="133.545819" transform="rotate(-0 143.068089 133.545819)">2</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_8"/>
+     <g id="text_14">
+      <text style="font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="192.727466" y="133.545819" transform="rotate(-0 192.727466 133.545819)">3</text>
+     </g>
+    </g>
+    <g id="text_15">
+     <text style="font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="118.2384" y="145.053631" transform="rotate(-0 118.2384 145.053631)">Runs with all clues</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_4"/>
+   <g id="patch_8">
+    <path d="M 27.610036 124.2216
+L 59.888632 124.2216
+L 59.888632 98.9172
+L 27.610036 98.9172
+z
+" clip-path="url(#p9a79230616)" style="fill: #c2410c"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 77.269414 124.2216
+L 109.548009 124.2216
+L 109.548009 122.275108
+L 77.269414 122.275108
+z
+" clip-path="url(#p9a79230616)" style="fill: #1d4ed8"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 126.928791 124.2216
+L 159.207386 124.2216
+L 159.207386 121.626277
+L 126.928791 121.626277
+z
+" clip-path="url(#p9a79230616)" style="fill: #1d4ed8"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 176.588168 124.2216
+L 208.866764 124.2216
+L 208.866764 114.489138
+L 176.588168 114.489138
+z
+" clip-path="url(#p9a79230616)" style="fill: #1d4ed8"/>
+   </g>
+   <g id="text_16">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="43.749334" y="98.268369" transform="rotate(-0 43.749334 98.268369)">39</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="93.408711" y="121.626277" transform="rotate(-0 93.408711 121.626277)">3</text>
+   </g>
+   <g id="text_18">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="143.068089" y="120.977446" transform="rotate(-0 143.068089 120.977446)">4</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="192.727466" y="113.840308" transform="rotate(-0 192.727466 113.840308)">15</text>
+   </g>
+   <g id="text_20">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial'; text-anchor: middle; fill: #0f172a" x="118.2384" y="84.4824" transform="rotate(-0 118.2384 84.4824)">Recovery across three runs (61 misses)</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p7c190eff34">
+   <rect x="74.1888" y="26.0712" width="150.696" height="38.34"/>
+  </clipPath>
+  <clipPath id="p9a79230616">
+   <rect x="18.5472" y="90.4824" width="199.3824" height="33.7392"/>
+  </clipPath>
+ </defs>
+</svg>

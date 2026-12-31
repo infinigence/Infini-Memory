@@ -1,0 +1,60 @@
+# InfiniSense, primary reader. Use this file for both build and evaluate.
+# Model names identify the study settings. Verify availability at your endpoint.
+strategy_version = "infinisense-full"
+reader_model = "deepseek-v4.1-flash-1017"
+judge_model = "gpt-5.5"
+reader_prompt_variant = "temporal-v4"
+reader_image_binding = true
+reasoning_effort = "low"
+max_completion_tokens = 4096
+
+# Index descriptions, then deliver the original turn and pixels.
+retrieval_keys = "index"
+retrieval_key_model = "deepseek-v4.1-flash-1017"
+retrieval_key_reasoning_effort = "none"
+retrieval_key_max_edge = 1024
+embedding_model = "qwen3-vl-embedding"
+dimension = 2048
+mode = "hybrid"
+vector_limit = 40
+lexical_limit = 40
+rrf_constant = 60
+final_limit = 32
+per_observation = 2
+
+# Up to ten ranked images including query images and two session picks.
+# The latter use the reranker even when whole-list reranking is off.
+max_images = 12
+supplement_image_slots = 2
+supplement_detail = "low"
+image_token_estimate = 1024
+max_tokens = 16000
+max_image_bytes = 4194304
+image_max_edge = 1536
+rerank_enabled = false
+rerank_model = "qwen3-vl-rerank"
+
+# Locator appends originals after base assembly.
+referent_enabled = true
+referent_model = "deepseek-v4.1-flash-1017"
+referent_pick = "matcher"
+referent_append = true
+referent_candidates = 60
+referent_matcher_images = 0
+referent_max_edge = 768
+referent_turn_characters = 200
+referent_slots = 2
+referent_reasoning_effort = "low"
+referent_fallback_reasoning_effort = "none"
+referent_max_completion_tokens = 16384
+
+# Zoomer inspects matched originals that actually reach the reader.
+zoom_enabled = true
+zoom_model = "deepseek-v4.1-flash-1017"
+zoom_box = "agent"
+zoom_images = 2
+zoom_max_edge = 1024
+zoom_max_area = 0.64
+zoom_max_scale = 2.0
+zoom_raise_detail = true
+zoom_reasoning_effort = "low"

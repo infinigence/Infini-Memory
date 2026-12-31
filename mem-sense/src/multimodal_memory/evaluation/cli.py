@@ -73,6 +73,7 @@ def main() -> None:
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--rescore-output", type=Path,
                         help="Separate directory for a resumable scoring round over frozen predictions")
+    parser.add_argument("--judge-model", help="Override only the judge for a separate --rescore-output round")
     parser.add_argument("--partition-manifest", type=Path)
     parser.add_argument(
         "--partition",
@@ -81,6 +82,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.rescore_output is not None and args.operation != "rescore":
         parser.error("--rescore-output requires rescore")
+    if args.judge_model is not None and args.rescore_output is None:
+        parser.error("--judge-model requires rescore with --rescore-output")
     settings = load_settings(args.config)
     configure_logging(settings.root / "logs")
     logger = logging.getLogger("multimodal_memory")
@@ -220,7 +223,7 @@ def main() -> None:
         metrics = rescore_frozen(
             output, args.rescore_output, run,
             tuple((sample.id, case) for sample in samples() for case in sample.cases),
-            settings, OpenAIClient,
+            settings, OpenAIClient, judge_model=args.judge_model,
         )
         logger.info("Rescored metrics: %s", json.dumps(metrics, ensure_ascii=False))
         return

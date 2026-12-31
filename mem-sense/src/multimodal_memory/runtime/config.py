@@ -138,7 +138,7 @@ class Settings(BaseModel):
     reasoning_effort: str = "low"
     # Derived visual retrieval keys: "index" adds text units that point back to the
     # source image so it becomes word-searchable; "evidence" also delivers the key
-    # text as evidence and exists only as the contrast that loses pixel detail.
+    # text as evidence alongside the original pixels.
     retrieval_keys: Literal["off", "index", "evidence"] = "off"
     retrieval_key_model: str = Field(default="deepseek-v4.1-flash-1017", min_length=1)
     retrieval_key_concurrency: int = Field(default=8, ge=1, le=16)

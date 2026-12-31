@@ -7,7 +7,7 @@ The system crops that box from the original file, enlarges it (at most
 ``zoom_max_scale``, long edge at most ``image_max_edge``) and delivers it at high
 detail right after its source image, labelled with the source ID. Targets that the
 session supplement sent at low detail are raised to high detail. The subagent's text
-never reaches the Reader; any failure leaves the evidence unchanged.
+never reaches the reader. A failed box request skips crops and retains the detail upgrade.
 """
 
 import logging
@@ -199,14 +199,7 @@ class RegionZoomer:
             # Nearly the whole image: nothing to enlarge.
             audit["too_large"].append(media.id)
             return None
-        region = image.crop(bounds)
-        scale = min(self.settings.zoom_max_scale, self.settings.image_max_edge / max(region.size))
-        if scale != 1:
-            region = region.resize(
-                (max(1, round(region.width * scale)), max(1, round(region.height * scale))),
-                Image.Resampling.LANCZOS,
-            )
-        url, _ = _encode_image(region, self.settings.image_max_edge, self.settings.image_bytes)
+        url, scale = _enlarge(image.crop(bounds), self.settings)
         return ZoomView(source_id=media.id, source_url=source_url, box=bounds, scale=scale, url=url)
 
 

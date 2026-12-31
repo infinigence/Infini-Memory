@@ -17,12 +17,12 @@
 | 项目 | 简介 |
 | --- | --- |
 | **[infini-memory-manager](infini-memory-manager/README_zh.md)**<br>记忆管理器 | 将事实、偏好和事件按主题整理成 Markdown 文档。更新时，记忆管理器会通读相关文档，核对新旧信息并修订冲突条目。智能体可以通过条目的来源链接回查原始对话。 |
-| **[mem-sense](mem-sense/README_zh.md)**<br>多模态记忆 | 联合检索文本和图像，从同一会话的多张相似图片中定位目标。模型可以同时查看原图和局部放大图，既能看到完整场景，也能读清仪表盘上的数字等细节。 |
+| **[mem-sense](mem-sense/README_zh.md)**<br>多模态记忆 | **InfiniSense** 定位检索已命中、回答模型却没看到的图片，通过图片 ID 和裁剪坐标补充原始视觉证据。[论文结果](mem-sense/results/infinisense.md) · [离线复算](mem-sense/tools/README_zh.md) |
 | **[memvenus](memvenus/README_zh.md)**<br>跨会话记忆 | 把每个会话作为带日期的条目追加进条目库，从不合并；问题给出后，用一个小判断模型对问题所限定范围内的每个条目逐条判断，把选中的带日期笔记加入宿主的作答提示词，宿主本身的记忆与检索保持不变。 |
 
 ## 许可
 
-本仓库采用 [Apache 2.0](LICENSE) 许可。
+代码采用 [Apache 2.0](LICENSE) 许可。InfiniSense 逐题数值的使用范围见[数据说明](mem-sense/tools/infinisense/README.md#scope)。
 
 ## 引用
 

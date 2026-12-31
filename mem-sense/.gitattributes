@@ -1,0 +1,4 @@
+# Keep the standalone verification kit byte-identical to its manifest.
+/tools/infinisense/* text eol=lf
+/tools/infinisense/outcomes.json -diff
+/results/infinisense.md text eol=lf

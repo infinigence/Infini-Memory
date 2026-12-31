@@ -1,3 +1,5 @@
+# General defaults. See config.infinisense.example.toml for the full
+# paper configuration with index-only retrieval keys, Locator and Zoomer.
 embedding_model = "qwen3-vl-embedding"
 dimension = 2048
 model_namespace = "qwen3-vl-embedding-v1"

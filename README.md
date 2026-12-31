@@ -17,12 +17,12 @@
 | Project | Overview |
 | --- | --- |
 | **[infini-memory-manager](infini-memory-manager/README.md)**<br>Memory manager | Organizes facts, preferences, and events into Markdown documents by topic. It reviews each relevant document in full to resolve conflicting updates and links entries to the original conversations for later reference. |
-| **[mem-sense](mem-sense/README.md)**<br>Multimodal memory | Searches text and images together to locate a particular photo among similar shots from the same session. The model can inspect an enlarged crop alongside the original to read small details, such as dashboard digits, in context. |
+| **[mem-sense](mem-sense/README.md)**<br>Multimodal memory | **InfiniSense** locates images that a search retrieved but the reader missed. It uses image IDs and crop coordinates to deliver original visual evidence. [Results](mem-sense/results/infinisense.md) · [Reproduce offline](mem-sense/tools/README.md) |
 | **[memvenus](memvenus/README.md)**<br>Cross-session memory | Appends every session as dated entries without merging and, once a question is known, judges every entry in the question's scope with a small local model. The selected dated notes are added to the host's answer prompt, leaving the host memory system unchanged. |
 
 ## License
 
-This repository is licensed under [Apache 2.0](LICENSE).
+The code is licensed under [Apache 2.0](LICENSE). See the [InfiniSense data terms](mem-sense/tools/infinisense/README.md#scope) for its numerical records.
 
 ## Citation
 

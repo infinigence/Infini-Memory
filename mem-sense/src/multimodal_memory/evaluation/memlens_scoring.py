@@ -59,8 +59,8 @@ def prepare_memlens_prediction(text: str) -> tuple[str, bool]:
 
 
 
-def judge_prompt(case: EvaluationCase, prediction: str) -> str:
-    """Render the official task criterion with private evaluation annotations."""
+def judge_prompt(case: EvaluationCase, prediction: str, *, public: bool = False) -> str:
+    """Keep the original JSON judge by default and the published prompt for the panel."""
     directory = Path(__file__).parent / "datasets"
     category, subtype = case.category, case.question_subtype
     answer, question = case.answer, case.query.text
@@ -94,9 +94,13 @@ def judge_prompt(case: EvaluationCase, prediction: str) -> str:
     reference = (
         "Insufficient information" if category == "answer_refusal" else answer
     )
-    prompt += f"\n[Current Case]\n<Question>: {question}\n<Standard Answer>: {reference}\n"
+    if not public:
+        prompt += "\n"
+    prompt += f"[Current Case]\n<Question>: {question}\n<Standard Answer>: {reference}\n"
     if category == "knowledge_update" and case.old_answer:
         prompt += f"<Old (Outdated) Answer>: {case.old_answer}\n"
+    if public:
+        return prompt + f"<Student Answer>: {prediction}\n\n[Scoring Rationale]:"
     return (
         prompt
         + f'<Student Answer>: {prediction}\nReturn only JSON {{"score": 0 or 1, "reasoning": "concise rationale"}}.'
