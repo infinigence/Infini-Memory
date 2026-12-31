@@ -71,6 +71,9 @@ def aggregate(
         "failure_count": len(records) - len(successful),
         "failure_rate": (len(records) - len(successful)) / max(1, len(records)),
         "overall_accuracy": score,
+        # MEMLENS uses all target questions for the paper, including failed calls.
+        **({"accuracy_pct_missing_as_zero": 100 * score_sum / target if target else None}
+           if dataset == "memlens" else {}),
         "primary_metric": PRIMARY_METRICS.get(dataset, "sample_macro_qa_correct"),
         "score_denominator": "successfully_scored_inputs"
         if len(successful) != target

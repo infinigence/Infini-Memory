@@ -6,7 +6,7 @@ the same group. Two pointer-only subagents close that gap:
 
 1. a text-only decomposer lists the items the question singles out, with how each
    is identified (appearance, order or set);
-2. a matcher looks at low-detail previews of every image in the retrieved sessions,
+2. a matcher looks at a bounded set of previews from the retrieved sessions,
    delivered ones included, and names the single image each appearance or order
    item refers to, or null.
 

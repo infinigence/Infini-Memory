@@ -1,0 +1,7 @@
+# Local benchmark traces, replays and new outputs. Keep the published input.
+/runs/
+/tools/infinisense/*.json
+!/tools/infinisense/outcomes.json
+/tools/infinisense/*.jsonl
+/tools/infinisense/results.md
+/tools/infinisense/*.zip

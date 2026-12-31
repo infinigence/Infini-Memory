@@ -1,8 +1,6 @@
-# A2: the best configuration so far (2026-11-26). Code defaults still reproduce
-# earlier runs; pass this file with --config to use A2.
-#
-# MemEye open-ended 75.20%, MemEye multiple-choice EM 80.73%,
-# Mem-Gallery 90.15%, MEMLENS 32K 70.34% / 69.84% (two runs).
+# Calibrated base. Keeps the original A2 model defaults and run identity.
+# For a matched comparison with the full system and its open-answer judge,
+# use config.infinisense-base.example.toml.
 reader_prompt_variant = "temporal-v4"
 reader_image_binding = true
 # Derived visual retrieval keys, used for retrieval only; extracted at build time.

@@ -1,0 +1,26 @@
+# InfiniSense, second reader. Use its own build, retrieval keys and data root.
+strategy_version = "infinisense-luna"
+root = "data/multimodal_memory_luna"
+reader_model = "gpt-6-luna"
+judge_model = "gpt-5.5"
+reader_prompt_variant = "temporal-v4"
+reader_image_binding = true
+retrieval_keys = "index"
+retrieval_key_model = "gpt-6-luna"
+max_images = 12
+supplement_image_slots = 2
+supplement_detail = "low"
+image_token_estimate = 1024
+max_tokens = 16000
+max_image_bytes = 4194304
+
+# Use the same 60 previews, shown in windows of at most 50.
+referent_enabled = true
+referent_model = "gpt-6-luna"
+referent_candidates = 60
+referent_matcher_images = 50
+referent_max_completion_tokens = 16384
+referent_slots = 2
+zoom_enabled = true
+zoom_model = "gpt-6-luna"
+zoom_images = 2

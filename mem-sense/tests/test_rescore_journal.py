@@ -221,7 +221,8 @@ def test_preflight_rejects_invalid_source_before_client_and_never_repairs_source
     if corruption == "missing":
         path.write_bytes(b"".join(lines[:-1]))
     elif corruption == "foreign":
-        row = json.loads(lines[0]); row["id"] = "foreign"
+        row = json.loads(lines[0])
+        row["id"] = "foreign"
         path.write_bytes(b"".join(lines) + (json.dumps(row) + "\n").encode())
     elif corruption == "sample":
         path.write_bytes(path.read_bytes().replace(b'"sample_id": "sample"', b'"sample_id": "foreign"', 1))
@@ -236,7 +237,8 @@ def test_preflight_rejects_invalid_source_before_client_and_never_repairs_source
         original["source_sha256"] = "changed"
         (source / "run_config.json").write_text(json.dumps(original))
     else:
-        output.mkdir(); (output / "unrelated.txt").write_text("retain")
+        output.mkdir()
+        (output / "unrelated.txt").write_text("retain")
     frozen = {p: p.read_bytes() for p in source.iterdir()}
     client = Client(settings)
     with pytest.raises((ValueError, FileNotFoundError)):
@@ -266,7 +268,8 @@ def test_successful_source_recovery_entries_and_complete_unterminated_tail_are_r
     source, output, run, sample, settings = fixture(tmp_path)
     path = source / "predictions.jsonl"
     original = path.read_bytes()
-    failed = json.loads(original.splitlines()[0]); failed["status"] = "service_error"
+    failed = json.loads(original.splitlines()[0])
+    failed["status"] = "service_error"
     path.write_bytes((json.dumps(failed) + "\n").encode() + original.rstrip(b"\n"))
     frozen = path.read_bytes()
     assert execute(source, output, run, sample, settings, Client(settings))["scored_count"] == 3
@@ -382,3 +385,41 @@ def test_all_reader_failures_need_no_client_and_keep_full_denominator(tmp_path: 
     assert result["scored_count"] == 0 and result["target_questions"] == 2
     assert result["micro_accuracy_bounds"] == {"lower": 0.0, "upper": 1.0}
     assert not client.calls and not client.closed
+
+
+def test_cli_judge_override_keeps_frozen_source_and_separate_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, output, _, sample, settings = fixture(tmp_path)
+    frozen = {p: p.read_bytes() for p in source.iterdir()}
+    calls = []
+
+    class Alternative(Client):
+        def complete(self, messages: list, model: str, *, operation: str = "reader") -> tuple[dict, dict]:
+            assert model == self.settings.judge_model == "second" and operation == "judge"
+            calls.append(model)
+            return {"score": 1}, {}
+
+    monkeypatch.setattr(cli, "load_settings", lambda _: settings)
+    monkeypatch.setattr(cli, "configure_logging", lambda _: None)
+    monkeypatch.setattr(cli.memlens, "load_samples", lambda *args: iter([sample]))
+    monkeypatch.setattr(cli, "OpenAIClient", Alternative)
+    args = ["multimodal-memory", "rescore", "--dataset", "memlens", "--output", str(source),
+            "--judge-model", "second"]
+    monkeypatch.setattr("sys.argv", args)
+    with pytest.raises(SystemExit):
+        cli.main()
+    args.extend(["--rescore-output", str(output)])
+    cli.main()
+    cli.main()
+    manifest = json.loads((output / "rescore_config.json").read_bytes())
+    metrics = json.loads((output / "metrics.json").read_bytes())
+    assert manifest["run"]["settings"]["judge_model"] == settings.judge_model
+    assert manifest["judge_model"] == metrics["judge_model"] == "second"
+    assert metrics["overall_accuracy"] == 1
+    assert metrics["accuracy_pct_missing_as_zero"] == 75
+    args[args.index("second")] = "third"
+    with pytest.raises(ValueError, match="identity mismatch"):
+        cli.main()
+    assert calls == ["second"] * 3
+    assert {p: p.read_bytes() for p in source.iterdir()} == frozen

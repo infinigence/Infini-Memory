@@ -1,6 +1,6 @@
 <h1 align="center">Mem-Sense</h1>
 
-<p align="center"><strong>让智能体回看历史对话与原图，在完整场景中辨认细节。</strong></p>
+<p align="center"><strong>InfiniSense: Bridging the Visual Evidence Gap in Multimodal Memory</strong></p>
 
 <p align="center">
   <img alt="Python 3.13+" src="https://img.shields.io/badge/Python-3.13%2B-3776AB">
@@ -9,63 +9,71 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>中文</strong> · <a href="../README_zh.md">仓库首页</a></p>
 
-<p align="center"><a href="#图文记忆">图文记忆</a> &nbsp;·&nbsp; <a href="#系统架构">系统架构</a> &nbsp;·&nbsp; <a href="#本地试用">本地试用</a> &nbsp;·&nbsp; <a href="#python-接口">Python 接口</a> &nbsp;·&nbsp; <a href="#模型服务">模型服务</a></p>
+<p align="center"><a href="results/infinisense.md">论文结果</a> · <a href="#离线复算">离线复算</a> · <a href="tools/README_zh.md">重跑实验</a> · <a href="#系统架构">系统架构</a> · <a href="#python-接口">Python 接口</a></p>
 
-## 图文记忆
+Mem-Sense 是 **InfiniSense** 的开源实现。检索找到了正确的对话，回答模型仍可能看不到关键照片。论文分别检查检索命中了什么、模型实际看到了什么，以及回答得分发生了怎样的变化。
 
-有时，用户会用一张照片里的线索指代另一张照片。假设用户在三次对话中分别分享了三条路线，想知道其中一个路口的信号灯颜色。
+> 在起点有一辆浅蓝色小车的那条路线上，最后一张照片里最显眼的是什么？
 
-> 有条路线，出发时路左边有一辆方方正正的浅蓝色小车。这条路线的最后一张照片里，信号灯亮的是什么颜色？
+![路线 7 的案例。基线只交付了前三个位置的照片，InfiniSense 补上最后一张，画面中是人行横道。](images/route.svg)
 
-### 先找到路线，再选对照片
+小车用来确定路线，“最后一张”指向另一幅画面。在这道 MemEye 导航题中，末张照片排在第 14 位，既没进入前十个常规位置，也没被两个会话补图位置选中。InfiniSense 三轮都补回了它，只有第三轮用到了局部放大。
 
-![三行街景按日期排列，青绿色和黄色边框分别标出 4 月 24 日的首张和末张照片。](images/route-history.jpg)
+## 离线复算
 
-每行照片来自一次对话，按拍摄顺序从左到右排列。浅蓝色小车出现在 **4 月 24 日的第一张照片**里（青绿色框），而“最后一张”指向同一次对话的另一张照片（黄色框）。如果只按照片与小车描述的相似度排序，模型可能一直在看起点。
+在 `mem-sense/` 下使用标准 CPython 3.13 或 3.14。[复算工具包](tools/infinisense/README.md)和[逐题数值](tools/infinisense/outcomes.json)已经解包，无需安装依赖、配置密钥或下载基准。每次运行请使用新的输出文件名。
 
-Mem-Sense 用 `Observation` 记录每轮对话所属的会话、先后顺序和图片引用。在 `MemoryScope` 限定的范围内，系统融合多模态向量检索与 BM25 文本检索的排名。如果初选图片遗漏了关键画面，[会话补图](src/multimodal_memory/supplement.py)可以从已召回的会话中再选一张图片。
+```bash
+mkdir -p runs
+python3 -I -S tools/infinisense/reproduce.py --output runs/report.json --summary runs/results.md
+python3 -I -S tools/infinisense/intervene.py --paper tools/infinisense/outcomes.json --output runs/panel.json
+```
 
-### 对照原图，看清局部
+将 `runs/results.md` 与[仓库内的结果摘要](results/infinisense.md)对照。第二条 Python 命令会重新筛出 56 道符合条件的遗漏题和 144 张候选对照图。逐题数值保留了顺序和局部分组，可能与公开基准关联，不含图像、对话、题干或答案。若要重新运行模型或检查自己的选图策略，请看[实验指南](tools/README_zh.md)。
 
-![左侧是路线终点的街景，右侧放大了斑马线上方的信号灯，可以看清左侧亮起的绿灯。](images/signal-detail.jpg)
+## 模型实际看到了什么
 
-原图交代了信号灯与斑马线的位置关系。将同一张照片中的信号灯放大，就能看清哪盏灯亮着。模型同时看到这两个视图，可以把局部细节和对应的路口联系起来。
+<p align="center"><img src="images/delivery.svg" width="460" alt="295 道题的检索结果包含全部线索图，其中 234 道交付完整，61 道有遗漏。三轮都补齐的有 15 道。"></p>
 
-*两张插图均改编自论文中的户外导航示例。黄框展示了论文中根据问题定位放大区域的思路。*
+在 **371 道 MemEye 开放题**中，295 道题的检索结果包含全部标注图，但校准基线在其中 61 道题上漏掉了至少一张。如果允许追加两张图，有 57 道题可以补齐。InfiniSense 三轮分别补齐了 **16、18、22 道**。
+
+另一项实验保持每题的图片总数不变，每补入一张图就移除末尾的一张。完整覆盖题数从 238 增至 259，**提高 5.66 个百分点**。回答得分平均变化 **−0.54 分**，配对 95% 区间为 −3.50 至 +2.29。该结果尚不能说明覆盖率提高会带来回答得分提升。
+
+| 基准与指标 | 校准基线 | InfiniSense |
+| --- | ---: | ---: |
+| MemEye，DeepSeek，选择题宏平均 EM | 84.21 | 88.96 |
+| MemEye，DeepSeek，开放题宏平均 J | 78.82 | 79.81 |
+| MemEye，GPT-6-luna，选择题宏平均 EM | — | 91.29 |
+| MemEye，GPT-6-luna，开放题宏平均 J | — | 78.55 |
+| Mem-Gallery，直接回答 EM | 56.28 | 55.99 |
+| MEMLENS 32K，四位裁判的准确率范围 | 68.44–70.34 | 71.48–73.26 |
+
+表中均为百分制。MemEye 对 12 个分组等权平均，EM 表示精确匹配，J 为 GPT-5.5 按评分规则给出的得分。GPT-6-luna 的基线来自[单独的配对重读实验](results/infinisense.md#gpt-6-luna-on-paired-frozen-inputs)。MEMLENS 的范围反映四位裁判对同一批回答的评分差异。
 
 ## 系统架构
 
-路线问题中，浅蓝色小车是**定位会话的线索**，最后一张照片里的信号灯才是**回答问题的依据**。Mem-Sense 在写入、召回和交付三个阶段保留检索单元与原始对话的关联，让模型能从线索回到原图。
+![图文索引和混合检索产生基线证据。Locator 返回图片 ID，Zoomer 返回局部坐标，回答模型看到原始像素。](images/architecture.png)
 
-![Mem-Sense 架构图，展示写入、混合召回、图片定位与局部放大。](images/architecture.png)
-
-*[查看高清原图](images/architecture.png) · 论文原图沿用同一条路线，问的是最后一张照片中最显眼的交通设施，上文示例问的是信号灯颜色。*
-
-### 从对话到回答
-
-1. **写入。** [切分模块](src/multimodal_memory/indexing/chunking.py)将长对话拆成文本片段，为每张图片创建独立的视觉单元，并保留它们所属的原始记录。设置 `retrieval_keys = "index"` 后，即使用户没有在对话里写过“浅蓝色小车”，系统也可以通过图片描述找到它。描述只用于检索。
-2. **召回。** [MemoryScope](src/multimodal_memory/models.py) 限定可见历史。向量检索寻找画面或语义相近的内容，BM25 匹配关键词。[倒数排名融合（RRF）](src/multimodal_memory/retrieval/fusion.py)根据候选项在两份列表中的名次合并排序，再限制同一条记录入选的数量，给路线中的其他对话留出位置。
-3. **交付。** [证据组装模块](src/multimodal_memory/evidence.py)根据排序结果回查原始图文，在图片数量、字节数和 token 预算内选择内容。[应用层](src/multimodal_memory/runtime/application.py)还可以从已召回的会话中补图，并为局部裁剪图标注原图 ID。
-
-### 论文如何引导模型查看细节
-
-论文把定位任务交给两个辅助智能体。一个从候选缩略图中选出**图片 ID**，另一个在选中的图片上标出**局部边界框**。系统按指示追加遗漏的照片或裁剪图，保留已有证据及其顺序。辅助调用失败或返回格式无效时，模型仍可使用原有证据。
-
-当前实现遵循这一设计。开启 `referent_enabled = true` 后，**指称解析（Locator）**（[referents.py](src/multimodal_memory/referents.py)）先由一个纯文本分解器列出问题指名的条目，再由匹配器查看已召回会话中每张图片的低清预览，为每个条目返回一个图片 ID 或 null；尚未交付的匹配图片会连同其原 turn 文本的前 512 个字符一起追加（最多 `referent_slots` 张）。开启 `zoom_enabled = true` 后，**放大（Zoomer）**（[zoom.py](src/multimodal_memory/zoom.py)）查看最终证据中已匹配的图片（最多 `zoom_images` 张）和问题，为每张图返回一个框或 null；系统从原图裁出该框，放大（不超过 `zoom_max_scale`，长边不超过 `image_max_edge`），以高细节紧跟在原图之后交付。两个辅助模块只返回图片 ID 或框，生成的描述不进入回答模型；任何失败都不会改变原有证据。两个开关默认关闭；补充图片仍由会话内重排序选择，旧的[低对比度边界](src/multimodal_memory/crop_boundary.py)切分仍用于历史裁剪。
+1. **索引与检索。** 设为 `retrieval_keys = "index"` 后，[图片描述](src/multimodal_memory/indexing/retrieval_keys.py)只用于检索，不进入回答提示词。[倒数排名融合](src/multimodal_memory/retrieval/fusion.py)合并可见历史内的向量和 BM25 排名。
+2. **组装基线证据。** [按排名选图](src/multimodal_memory/evidence.py)时最多容纳十张图，含问题自带的图片。[会话补图](src/multimodal_memory/supplement.py)另有两个位置。两步共享 4 MiB 图片预算，原图还可附带自动生成的细节图。
+3. **定位缺失画面。** [Locator](src/multimodal_memory/referents.py)提取问题中的外观与顺序线索，在已召回会话的前 60 张预览图中匹配图片 ID。它保留基线顺序，最多追加两张原图，每张附带最多 512 个字符的来源文本。
+4. **查看局部细节。** [Zoomer](src/multimodal_memory/zoom.py)最多查看两张已经交付的匹配图，各返回一个边界框或空值。放大图紧跟对应原图。即使取框失败，已经匹配的低清图也可提升为高清。两个辅助模块都不向回答模型提供答案。
 
 ## 本地试用
 
-在 `mem-sense/` 目录下使用 Python 3.13 或更高版本和 uv。以下检查使用合成样例，无需模型密钥。
+在 `mem-sense/` 下使用 uv 和 Python 3.13 或更高版本。以下测试使用本地数据和模拟服务。
 
 ```bash
 uv sync --locked --group eval
-uv run --locked --group eval pytest -q tests/test_memory.py tests/test_detail_crops.py
+uv run --locked --group eval pytest -q tests/test_infinisense.py tests/test_retrieval_keys.py
 uv run --locked --group eval multimodal-memory --help
 ```
 
+[论文完整配置](config.infinisense.example.toml)开启 Locator 和 Zoomer，[配对基线](config.infinisense-base.example.toml)共用同一索引并关闭二者。[GPT-6-luna 配置](config.infinisense-luna.example.toml)单独建索引，每次调用最多查看 50 张预览图。[实验指南](tools/README_zh.md) · [复算协议与数据字典](tools/infinisense/README.md)
+
 ## Python 接口
 
-安装包名为 `mem-sense`，导入模块为 `multimodal_memory`，命令行为 `multimodal-memory`。下面的示例使用仓库自带的街景图片。可传入已配置的 [MemoryService](src/multimodal_memory/service.py)，也可以参考[本地测试](tests/test_memory.py)使用 Qdrant 和模拟模型。
+安装包名为 `mem-sense`，导入模块为 `multimodal_memory`，命令行为 `multimodal-memory`。以下单图示例用[信号灯图片](images/signal-detail.jpg)演示另一个问题。可传入已配置的 [MemoryService](src/multimodal_memory/service.py)，也可以参考[本地测试](tests/test_memory.py)使用 Qdrant 和模拟模型。
 
 用 `ingest` 写入**指定范围的完整历史**，再用同一服务实例调用 `query`。再次写入同一范围时，新批次会替换上一批数据。
 
@@ -115,8 +123,8 @@ def ask_about_route(service: MemoryService) -> str:
 
 | 环境变量 | 用途 |
 | --- | --- |
-| `OPENAI_API_KEY` | 访问已配置的 OpenAI 兼容回答服务 |
-| `DASHSCOPE_API_KEY` | 图文向量化和可选的重排序 |
+| `OPENAI_API_KEY` | 配置端点上的回答、索引描述、定位、放大和评分服务 |
+| `DASHSCOPE_API_KEY` | 图文向量化、会话重排序及可选的 Qwen3-VL-Plus 裁判 |
 | `HF_TOKEN` | 下载需要授权的数据集 |
 
 ### 图片预算如何分配
@@ -125,4 +133,4 @@ def ask_about_route(service: MemoryService) -> str:
 
 ### 数据与许可
 
-使用 `eval` 依赖组可分别下载数据集、建立索引和评测。数据默认保存在 Git 主工作树的 `data/multimodal_memory/` 下。代码采用 [Apache 2.0](../LICENSE) 许可，第三方评分提示词的许可见[单独声明](src/multimodal_memory/evaluation/datasets/NOTICE.md)。
+使用 `eval` 依赖组可分别下载数据集、建立索引和评测。数据默认保存在 Git 主工作树的 `data/multimodal_memory/` 下。代码采用 [Apache 2.0](../LICENSE) 许可。[逐题数值](tools/infinisense/README.md#scope)仅供科学审查和非商业研究。图片和评分提示词保留[上游条款](src/multimodal_memory/evaluation/datasets/NOTICE.md)。

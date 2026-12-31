@@ -19,6 +19,10 @@ from multimodal_memory.runtime.config import Settings
 from multimodal_memory.runtime.retry import ServiceError, ServiceFailureDetails
 
 LOGGER = logging.getLogger("multimodal_memory")
+FROZEN_FIELDS = (
+    "dataset", "split", "protocol", "target_questions", "settings", "partition",
+    "scoring_sha256", "public_sha256", "cases_sha256",
+)
 
 
 class _Prediction(BaseModel):
@@ -94,6 +98,63 @@ def _predictions(raw: bytes) -> dict[str, dict[str, Any]]:
     return result
 
 
+def _read_journal(
+    journal: Path, predictions: dict[str, dict[str, Any]], input_hashes: dict[str, str],
+) -> dict[str, _Entry]:
+    """Read an immutable snapshot. Only a failed judge may be superseded."""
+    records: dict[str, _Entry] = {}
+    if journal.exists():
+        for line in journal.read_bytes().splitlines():
+            value = json.loads(line)
+            checksum = value.pop("record_sha256", None)
+            if checksum != digest(value):
+                raise ValueError("Rescore journal checksum mismatch")
+            entry = _Entry.model_validate(value)
+            if (entry.id not in predictions or entry.sample_id != predictions[entry.id]["sample_id"]
+                    or entry.input_sha256 != input_hashes[entry.id]):
+                raise ValueError("Rescore journal input mismatch")
+            reader_failed = predictions[entry.id]["status"] == "service_error"
+            if reader_failed != (entry.outcome == "reader_error"):
+                raise ValueError("Rescore journal Reader status mismatch")
+            if entry.id in records and records[entry.id].outcome != "judge_error":
+                raise ValueError("Rescore journal overwrites a completed result")
+            records[entry.id] = entry
+    return records
+
+
+def read_rescored(
+    source: Path, output: Path, cases: Sequence[tuple[str, EvaluationCase]],
+) -> tuple[str, dict[str, dict[str, Any]]]:
+    """Bind a separate scoring journal to the frozen predictions for offline analysis."""
+    identity = json.loads((output / "rescore_config.json").read_bytes())
+    files = {name: (source / name).read_bytes() for name in ("run_config.json", "predictions.jsonl")}
+    if (identity["schema"] != 1
+            or identity["source_sha256"] != {name: _sha(raw) for name, raw in files.items()}):
+        raise ValueError("Scoring round belongs to different frozen inputs")
+    archived = json.loads(files["run_config.json"])
+    run = identity["run"]
+    for config in (archived, run):
+        if config.get("fingerprint") != digest({k: v for k, v in config.items() if k != "fingerprint"}):
+            raise ValueError("Invalid scoring configuration")
+    if any(archived[k] != run[k] for k in FROZEN_FIELDS):
+        raise ValueError("Scoring configuration differs from source")
+    predictions = _predictions(files["predictions.jsonl"])
+    if (not cases or len(cases) != len(predictions) or len(cases) != run["target_questions"]
+            or {case.id for _, case in cases} != predictions.keys()
+            or digest({case.id: digest(case.model_dump(mode="json")) for _, case in cases}) != run["cases_sha256"]):
+        raise ValueError("Scoring targets differ from the supplied dataset")
+    hashes = {case.id: digest([sample, case.model_dump(mode="json"), predictions[case.id]])
+              for sample, case in cases}
+    if digest(hashes) != identity["inputs_sha256"]:
+        raise ValueError("Scoring input hash mismatch")
+    records = _read_journal(output / "scores.jsonl", predictions, hashes)
+    if records.keys() != predictions.keys():
+        raise ValueError("Incomplete scoring round")
+    for key, entry in records.items():
+        predictions[key].update(entry.score.model_dump() if entry.score else {"score": None, "raw_score": None})
+    return identity.get("judge_model", run["settings"]["judge_model"]), predictions
+
+
 def rescore_frozen(
     source: Path,
     output: Path,
@@ -101,9 +162,12 @@ def rescore_frozen(
     cases: Sequence[tuple[str, EvaluationCase]],
     settings: Settings,
     client_factory: Callable[[Settings], OpenAIClient] = OpenAIClient,
+    *,
+    judge_model: str | None = None,
 ) -> dict[str, Any]:
     """Persist a new scoring round; resume only its unfinished Judge operations.
 
+    The optional judge override applies to the new round at the original endpoint.
     Source configuration and predictions remain byte-for-byte unchanged. This
     function never imports old scores or regenerates a Reader answer. Callers
     must confirm changed service conditions before retrying known refusals.
@@ -124,8 +188,7 @@ def rescore_frozen(
     original = json.loads(source_files[source / "run_config.json"])
     if original.get("fingerprint") != digest({k: v for k, v in original.items() if k != "fingerprint"}):
         raise ValueError("Invalid source run fingerprint")
-    for field in ("dataset", "split", "protocol", "target_questions", "settings",
-                  "partition", "scoring_sha256", "public_sha256", "cases_sha256"):
+    for field in FROZEN_FIELDS:
         if field not in original or original[field] != run.get(field):
             raise ValueError(f"Frozen rescore configuration mismatch: {field}")
     case_map = {case.id: (sample_id, case) for sample_id, case in cases}
@@ -147,6 +210,14 @@ def rescore_frozen(
         "source_sha256": {p.name: _sha(raw) for p, raw in source_files.items()},
         "inputs_sha256": digest(input_hashes),
     }
+    if judge_model is not None:
+        if not judge_model.strip() or judge_model.strip() != judge_model:
+            raise ValueError("Expected a nonempty judge model without surrounding whitespace")
+        if run["dataset"] == "memeye" and run["split"] == "mcq":
+            raise ValueError("MemEye multiple choice uses exact match without a judge")
+        # Keep the frozen source fingerprint intact. A different judge needs its own journal.
+        identity["judge_model"] = judge_model
+        settings = settings.model_copy(update={"judge_model": judge_model})
 
     def unchanged(*, full: bool = False) -> None:
         for path, raw in source_files.items():
@@ -168,23 +239,7 @@ def rescore_frozen(
         journal = output / "scores.jsonl"
         # Only the new round's journal is eligible for interrupted-tail repair.
         load_records(journal)
-        records: dict[str, _Entry] = {}
-        if journal.exists():
-            for line in journal.read_bytes().splitlines():
-                value = json.loads(line)
-                checksum = value.pop("record_sha256", None)
-                if checksum != digest(value):
-                    raise ValueError("Rescore journal checksum mismatch")
-                entry = _Entry.model_validate(value)
-                if (entry.id not in case_map or entry.sample_id != case_map[entry.id][0]
-                        or entry.input_sha256 != input_hashes[entry.id]):
-                    raise ValueError("Rescore journal input mismatch")
-                reader_failed = predictions[entry.id]["status"] == "service_error"
-                if reader_failed != (entry.outcome == "reader_error"):
-                    raise ValueError("Rescore journal Reader status mismatch")
-                if entry.id in records and records[entry.id].outcome != "judge_error":
-                    raise ValueError("Rescore journal overwrites a completed result")
-                records[entry.id] = entry
+        records = _read_journal(journal, predictions, input_hashes)
         unchanged(full=True)
 
         def publish() -> dict[str, Any]:
@@ -200,6 +255,8 @@ def rescore_frozen(
                     }),
                 })
             metrics = aggregate(run["dataset"], values, len(cases))
+            if judge_model is not None:
+                metrics["judge_model"] = judge_model
             write_json(output / "metrics.json", metrics)
             write_json(output / "run_status.json", {
                 "status": "completed" if metrics["scored_count"] == len(cases) else "incomplete",

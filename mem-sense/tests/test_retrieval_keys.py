@@ -234,3 +234,33 @@ def test_malformed_key_gets_one_fresh_request_and_partial_progress_is_kept(tmp_p
     assert len(client.calls) == 3  # good once, bad twice
     assert key_store(settings).get(good.sha256) == "red square"
     assert key_store(settings).get(bad.sha256) is None
+
+
+@pytest.mark.parametrize("mode", ["off", "index", "evidence"])
+def test_service_factory_can_ingest_and_query_with_the_same_key_cache(tmp_path: Path, mode: str) -> None:
+    from multimodal_memory.runtime.application import create_service
+
+    cfg = Settings(root=tmp_path, retrieval_keys=mode, mode="lexical", max_images=1)
+
+    class Client(FakeClient):
+        settings = cfg
+
+        def complete(self, messages: list, model: str, *, operation: str = "reader") -> tuple[dict, dict]:
+            if operation == "key":
+                return super().complete(messages, model, operation=operation)
+            assert operation == "reader"
+            self.calls.append((messages, model, operation))
+            return {"text": "ok", "citations": ["r1"]}, {}
+
+    client = Client()
+    batch = observations(tmp_path)
+    with QdrantRepository(tmp_path / "db", FakeEmbedder()) as repository:
+        service = create_service(repository, client, cfg)
+        service.ingest(SCOPE, batch)
+        service.ingest(SCOPE, batch)
+        result = service.query(MemoryQuery(text="screenshot" if mode == "off" else "Daniel", scope=SCOPE))
+    assert result.status == "ok" and result.trace["image_ids"] == ["shot"]
+    assert [op for _, _, op in client.calls] == (["reader"] if mode == "off" else ["key", "reader"])
+    reader = client.calls[-1][0]
+    assert ("Marcus and Priya" in json.dumps(reader)) == (mode == "evidence")
+    assert result.trace.get("delivered_keys", 0) == int(mode == "evidence")

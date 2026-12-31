@@ -4,6 +4,7 @@ import json
 import math
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from os import getenv as get_secret
 
 import dashscope
 from requests.exceptions import RequestException
@@ -13,7 +14,6 @@ from multimodal_memory.models import EmbeddingInput
 from multimodal_memory.runtime.concurrency import AdaptiveConcurrency
 from multimodal_memory.runtime.config import Settings
 from multimodal_memory.runtime.retry import ServiceError, call_with_retry
-from os import getenv as get_secret
 
 
 class DashScopeEmbedder:
@@ -41,7 +41,7 @@ class DashScopeEmbedder:
         self.controller = AdaptiveConcurrency(settings.embedding_concurrency)
 
     def embed(self, inputs: Sequence[EmbeddingInput]) -> list[list[float]]:
-        """Embed one vector per input with explicit TOML credentials."""
+        """Embed one vector per input using the DashScope environment key."""
         key = get_secret("DASHSCOPE_API_KEY")
         if not key:
             raise ServiceError("DASHSCOPE_API_KEY environment variable is missing")

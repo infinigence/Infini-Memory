@@ -13,7 +13,7 @@ from multimodal_memory.referents import ReferentResolver
 from multimodal_memory.timeline import TimelineNavigator
 from multimodal_memory.zoom import RegionZoomer, ZoomView, apply_zoom
 from multimodal_memory.generation import reader_prompt
-from multimodal_memory.indexing.retrieval_keys import CachedKeyStore, key_store
+from multimodal_memory.indexing.retrieval_keys import CachedKeyStore, RetrievalKeyExtractor
 from multimodal_memory.models import AnswerResult, Evidence, MemoryQuery
 from multimodal_memory.ports import AnswerGenerator, MemoryRepository
 from multimodal_memory.runtime.config import Settings
@@ -127,13 +127,14 @@ def create_service(
         resolver, zoomer,
     )
     generator: AnswerGenerator = DetailAnswerGenerator(client, evidence)
-    if settings.retrieval_keys == "evidence":
-        generator = KeyEvidenceGenerator(generator, key_store(settings))
+    keys = RetrievalKeyExtractor(settings, client) if settings.retrieval_keys != "off" else None
+    if keys is not None and settings.retrieval_keys == "evidence":
+        generator = KeyEvidenceGenerator(generator, keys.store)
     if settings.ocr_enabled or settings.subagent_enabled:
         from multimodal_memory.subagents import DelegatingAnswerGenerator
 
         generator = DelegatingAnswerGenerator(repository, client, settings, generator)
     return MemoryService(
         repository, generator, settings,
-        evidence=evidence,
+        evidence=evidence, keys=keys,
     )

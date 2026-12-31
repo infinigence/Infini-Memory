@@ -3,7 +3,7 @@
 A key names what a picture contains — printed text, people, objects and their
 attributes — so the source image becomes findable by words. It is a retrieval
 key only: evidence delivery keeps the original image, and `retrieval_keys =
-"evidence"` exists solely as the contrast that delivers the key text instead.
+"evidence"` also delivers the key text beside the original pixels.
 """
 
 import hashlib
